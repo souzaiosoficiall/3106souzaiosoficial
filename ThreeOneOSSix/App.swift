@@ -13,6 +13,7 @@ struct ThreeOneOSSixApp: App {
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
     @State private var spotifyUnlocked = false
+    @State private var approvalObserved = false
     @State private var showAttribution = false
     @State private var updateOffer: AppUpdateChecker.Offer?
     @State private var configImportError: String?
@@ -89,19 +90,16 @@ struct ThreeOneOSSixApp: App {
         WindowGroup {
             ZStack {
                 if !spotifyUnlocked {
-                    FakeSpotifyLoginView(
-                        onUnlock: { key in
-                            licenseManager.activate(key: key)
-                        },
-                        isBusy: licenseManager.isBusy,
-                        message: licenseManager.message
-                    )
-                    .onChange(of: licenseManager.isActive) { active in
-                        if active {
-                            withAnimation(.easeInOut(duration: 0.35)) {
-                                spotifyUnlocked = true
-                            }
-                        }
+                    if licenseManager.isApproving {
+                        ActivationLoadingView()
+                    } else {
+                        LicenseActivationView(
+                            onUnlock: { key in
+                                licenseManager.activate(key: key)
+                            },
+                            isBusy: licenseManager.isBusy,
+                            message: licenseManager.message
+                        )
                     }
                 } else {
                 ContentView()
@@ -167,15 +165,25 @@ struct ThreeOneOSSixApp: App {
             }
             .onAppear {
                 licenseManager.beginLaunchSession()
-                if licenseManager.isActive {
-                    spotifyUnlocked = true
-                }
                 if !showOnboarding {
                     appState.detectSupport()
                     checkForUpdate()
                 }
                 migrationTaskCenter.refreshPendingResumes()
                 importSharedConfigPackages()
+            }
+            .onChange(of: licenseManager.isApproving) { approving in
+                if approving {
+                    approvalObserved = true
+                } else if approvalObserved {
+                    approvalObserved = false
+                    spotifyUnlocked = licenseManager.isActive && !licenseManager.isBusy
+                }
+            }
+            .onChange(of: licenseManager.isActive) { active in
+                if !active && !licenseManager.isApproving {
+                    spotifyUnlocked = false
+                }
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active, !showOnboarding else { return }

@@ -125,17 +125,15 @@ final class LicenseManager: ObservableObject {
         approvalTask?.cancel()
         isApproving = true
         isActive = false
-        approvalCountdown = 8
+        approvalCountdown = 6
         approvalTask = Task { [weak self] in
-            for remaining in stride(from: 8, through: 1, by: -1) {
+            for remaining in stride(from: 6, through: 1, by: -1) {
                 guard let self, !Task.isCancelled else { return }
                 self.approvalCountdown = remaining
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
             guard let self, !Task.isCancelled else { return }
             self.approvalCountdown = 0
-            // Mantém o "0" visível por um instante antes de liberar a interface.
-            try? await Task.sleep(nanoseconds: 450_000_000)
             guard !Task.isCancelled else { return }
             self.isApproving = false
             self.isBusy = false
