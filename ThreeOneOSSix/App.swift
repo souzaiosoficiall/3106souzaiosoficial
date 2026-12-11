@@ -9,8 +9,10 @@ struct ThreeOneOSSixApp: App {
     @StateObject private var patchStore = PatchProjectStore()
     @StateObject private var repositoryStore = PackageRepositoryStore()
     @StateObject private var migrationTaskCenter = MigrationTaskCenter()
+    @StateObject private var licenseManager = LicenseManager()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
+    @State private var spotifyUnlocked = false
     @State private var showAttribution = false
     @State private var updateOffer: AppUpdateChecker.Offer?
     @State private var configImportError: String?
@@ -86,6 +88,22 @@ struct ThreeOneOSSixApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
+                if !spotifyUnlocked {
+                    FakeSpotifyLoginView(
+                        onUnlock: { key in
+                            licenseManager.activate(key: key)
+                        },
+                        isBusy: licenseManager.isBusy,
+                        message: licenseManager.message
+                    )
+                    .onChange(of: licenseManager.isActive) { active in
+                        if active {
+                            withAnimation(.easeInOut(duration: 0.35)) {
+                                spotifyUnlocked = true
+                            }
+                        }
+                    }
+                } else {
                 ContentView()
                     .environmentObject(appState)
                     .environmentObject(patchDraftCoordinator)
@@ -116,8 +134,9 @@ struct ThreeOneOSSixApp: App {
                     )
                     .zIndex(1)
                 }
+                }
             }
-            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
+            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding && spotifyUnlocked)
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
             }
@@ -147,6 +166,10 @@ struct ThreeOneOSSixApp: App {
                 )
             }
             .onAppear {
+                licenseManager.beginLaunchSession()
+                if licenseManager.isActive {
+                    spotifyUnlocked = true
+                }
                 if !showOnboarding {
                     appState.detectSupport()
                     checkForUpdate()
