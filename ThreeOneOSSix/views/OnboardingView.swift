@@ -18,6 +18,7 @@ import SwiftUI
 struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var language
+    var deviceInfoOnly: Bool = false
     var onComplete: () -> Void
 
     private var versions: (major: Int, minor: Int, patch: Int) { AppInfo.versionTuple }
@@ -50,8 +51,12 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            AppTheme.pageBackground
-                .ignoresSafeArea()
+            LinearGradient(
+                colors: [supported ? Color(red: 0.13, green: 0.045, blue: 0.06) : Color(red: 0.53, green: 0.035, blue: 0.075), Color.black],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 24) {
@@ -60,10 +65,29 @@ struct OnboardingView: View {
                     if let rejection {
                         rejectionNotice(rejection)
                     }
-                    versionMatrix
-                    if showsSigningRequirement {
-                        signingRequirement
+                    if !deviceInfoOnly {
+                        Text("Versões compatíveis")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        versionMatrix
+                        if showsSigningRequirement {
+                            signingRequirement
+                        }
                     }
+                    VStack(spacing: 5) {
+                        Text("Personalização da interface")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("Souzaiosoficial")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
+                        Text("EXTERNAL • 3106")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
                 }
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
@@ -75,29 +99,40 @@ struct OnboardingView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             controls
         }
-        .tint(AppTheme.accent)
+        .tint(Color(red: 0.80, green: 0.09, blue: 0.15))
+        .preferredColorScheme(.dark)
     }
 
     private var header: some View {
         VStack(spacing: 12) {
-            AppLogo(size: 72)
-            Text(language.text("onboarding.versions_title"))
+            AppLogo(size: 52)
+            Text("SOUZAIOSOFICIAL")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .tracking(2.5)
+                .foregroundStyle(.white.opacity(0.65))
+            Text("EXTERNAL")
+                .font(.system(size: 34, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+            Text(deviceInfoOnly ? "Informações do dispositivo" : language.text("onboarding.versions_title"))
                 .font(.title2.weight(.bold))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(language.text("onboarding.versions_subtitle"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            if !deviceInfoOnly {
+                Text(language.text("onboarding.versions_subtitle"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
     private var statusBadge: some View {
         HStack(spacing: 10) {
-            Image(systemName: supported ? "checkmark.seal.fill" : "xmark.octagon.fill")
-                .foregroundStyle(supported ? Color.green : Color.red)
-                .font(.title3)
+            Circle()
+                .fill(supported ? Color.green : Color.red)
+                .frame(width: 11, height: 11)
+                .shadow(color: (supported ? Color.green : Color.red).opacity(0.65), radius: 5)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text(supported ? "onboarding.support_ok" : "onboarding.support_no"))
@@ -125,7 +160,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .background(
-                Color(uiColor: .secondarySystemBackground),
+                Color.white.opacity(0.07),
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
             )
     }
@@ -186,7 +221,7 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(
-            Color(uiColor: .secondarySystemBackground),
+            Color.white.opacity(0.07),
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
     }
@@ -197,8 +232,8 @@ struct OnboardingView: View {
                 onComplete()
             } label: {
                 HStack(spacing: 6) {
-                    Text(language.text("common.next"))
-                    Image(systemName: "chevron.right")
+                    Text(deviceInfoOnly ? "Fechar" : language.text("common.next"))
+                    Image(systemName: deviceInfoOnly ? "xmark" : "chevron.right")
                         .font(.caption.weight(.semibold))
                         .accessibilityHidden(true)
                 }
@@ -212,7 +247,7 @@ struct OnboardingView: View {
         .padding(.top, 12)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        .background(Color.black.opacity(0.85))
         .overlay(alignment: .top) {
             Divider()
         }
@@ -245,7 +280,7 @@ struct OnboardingView: View {
         .font(.subheadline)
         .padding(12)
         .background(
-            Color(uiColor: .secondarySystemBackground),
+            Color.white.opacity(0.07),
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
     }
