@@ -45,9 +45,6 @@ struct LicenseActivationView: View {
                         .font(.system(size: 34, weight: .black, design: .rounded))
                         .foregroundStyle(.white)
 
-                    Text("3106")
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color(red: 0.85, green: 0.12, blue: 0.18))
                 }
                 .padding(.bottom, 36)
 
@@ -196,7 +193,7 @@ struct CompatibleVersionsView: View {
                         .stroke(Color.white.opacity(0.1), lineWidth: 1)
                 )
 
-                Text("Dispositivos e builds suportados pelo EXTERNAL 3106")
+                Text("Dispositivos e builds suportados pelo EXTERNAL")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.5))
 
