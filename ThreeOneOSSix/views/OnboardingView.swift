@@ -81,7 +81,7 @@ struct OnboardingView: View {
                         Text("Souzaiosoficial")
                             .font(.headline.weight(.bold))
                             .foregroundStyle(.white)
-                        Text("EXTERNAL • 3106")
+                        Text("EXTERNAL")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                     }
