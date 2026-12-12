@@ -523,15 +523,10 @@ struct ExternalDashboardView: View {
     }
 
     private var usageWarning: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("External Souzaiosoficial")
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.65))
-            Text("Use apenas arquivos de fontes confiáveis. O EXTERNAL aplica o conteúdo do pacote no app alvo.")
-                .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.55))
-        }
-        .padding(.top, 4)
+        Text("External Souzaiosoficial")
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.65))
+            .padding(.top, 4)
     }
 
     private var bannerView: some View {
