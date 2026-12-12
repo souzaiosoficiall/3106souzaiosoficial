@@ -85,7 +85,14 @@ final class LicenseManager: ObservableObject {
                 self.startApprovalAnimation()
             case .success(let payload):
                 self.isBusy = false
-                self.invalidateLocalLicense(message: payload.message ?? "Chave inválida")
+                let msg = payload.message ?? "Chave inválida"
+                let lower = msg.lowercased()
+                if lower.contains("limite") || lower.contains("dispositivo") || lower.contains("aparelho") || lower.contains("device") || lower.contains("max") {
+                    self.isActive = false
+                    self.message = msg
+                } else {
+                    self.invalidateLocalLicense(message: msg)
+                }
             case .failure(let error):
                 self.isBusy = false
                 self.isActive = false

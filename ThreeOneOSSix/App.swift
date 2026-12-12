@@ -13,6 +13,8 @@ struct ThreeOneOSSixApp: App {
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
     @State private var spotifyUnlocked = false
+    @State private var showCompatibility = false
+    @State private var showBootLoading = false
     @State private var approvalObserved = false
     @State private var showAttribution = false
     @State private var updateOffer: AppUpdateChecker.Offer?
@@ -89,7 +91,9 @@ struct ThreeOneOSSixApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                if !spotifyUnlocked {
+                if showBootLoading {
+                    ActivationLoadingView()
+                } else if !spotifyUnlocked {
                     if licenseManager.isApproving {
                         ActivationLoadingView()
                     } else {
@@ -98,7 +102,11 @@ struct ThreeOneOSSixApp: App {
                                 licenseManager.activate(key: key)
                             },
                             isBusy: licenseManager.isBusy,
-                            message: licenseManager.message
+                            message: licenseManager.message,
+                            onOpenCompatibility: { showCompatibility = true }
+                        )
+                        .sheet(isPresented: $showCompatibility) {
+                            CompatibleVersionsView { showCompatibility = false }
                         )
                     }
                 } else {
@@ -166,6 +174,17 @@ struct ThreeOneOSSixApp: App {
             }
             .onAppear {
                 licenseManager.beginLaunchSession()
+                PatchBundledInstaller.installIfNeeded()
+                patchStore.reload()
+                if licenseManager.isActive {
+                    showBootLoading = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            showBootLoading = false
+                            spotifyUnlocked = true
+                        }
+                    }
+                }
                 if !showOnboarding {
                     appState.detectSupport()
                     checkForUpdate()

@@ -214,36 +214,26 @@ struct ExternalDashboardView: View {
                 .padding(.bottom, 3)
 
             developerLink(
-                title: "TELEGRAM CRIADOR",
-                subtitle: "t.me/rolyproxy",
-                icon: "paperplane.fill",
-                url: "https://t.me/rolyproxy"
-            )
-
-            developerLink(
                 title: "CANAL DO YOUTUBE",
-                subtitle: "youtube.com/@souzaiosoficial",
                 icon: "play.rectangle.fill",
                 url: "https://www.youtube.com/@souzaiosoficial"
             )
 
             developerLink(
                 title: "TODA MINHA COMUNIDADE",
-                subtitle: "slat.cc/souzaiosoficial",
                 icon: "arrow.up.right",
                 url: "https://slat.cc/souzaiosoficial"
             )
 
             developerLink(
                 title: "MINHA LOJA OFICIAL",
-                subtitle: "souzaiosoficial.lovable.app",
                 icon: "cart.fill",
                 url: "https://souzaiosoficial.lovable.app/"
             )
         }
     }
 
-    private func developerLink(title: String, subtitle: String, icon: String, url: String) -> some View {
+    private func developerLink(title: String, icon: String, url: String) -> some View {
         Button {
             guard let destination = URL(string: url) else { return }
             UIApplication.shared.open(destination)
@@ -255,14 +245,9 @@ struct ExternalDashboardView: View {
                     .frame(width: 38, height: 38)
                     .background(ExternalTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .black, design: .rounded))
-                        .foregroundStyle(.white)
-                    Text(subtitle)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.4))
-                }
+                Text(title)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
 
                 Spacer()
 
@@ -323,24 +308,18 @@ struct ExternalDashboardView: View {
                 key: "ptatn"
             )
 
-            disabledPatchToggleRow(
-                title: "HOLO NAS ARMAS",
-                subtitle: "Arquivo holograma.3106 / .3105",
-                icon: "sparkles"
-            )
+            disabledHoloRow()
         }
     }
 
-    private func disabledPatchToggleRow(title: String, subtitle: String, icon: String) -> some View {
+    private func disabledHoloRow() -> some View {
         HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(.gray)
+            ExternalPistolIcon(size: 20, color: .gray)
                 .frame(width: 40, height: 40)
                 .background(Color.gray.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text("HOLO NAS ARMAS")
                     .font(.system(size: 14, weight: .black, design: .rounded))
                     .foregroundStyle(.white.opacity(0.48))
                 Text("Em desenvolvimento.")
@@ -849,5 +828,33 @@ struct ExternalPatchUnlockPrompt: View {
                 }
             }
         }
+    }
+}
+
+
+struct ExternalPistolIcon: View {
+    var size: CGFloat = 18
+    var color: Color = .gray
+
+    var body: some View {
+        Canvas { context, canvasSize in
+            let w = canvasSize.width
+            let h = canvasSize.height
+            func x(_ v: CGFloat) -> CGFloat { v / 24 * w }
+            func y(_ v: CGFloat) -> CGFloat { v / 24 * h }
+
+            var barrel = Path()
+            barrel.addRoundedRect(in: CGRect(x: x(3), y: y(8), width: x(14), height: y(4)), cornerSize: CGSize(width: 1, height: 1))
+            context.fill(barrel, with: .color(color))
+
+            var body = Path()
+            body.addRoundedRect(in: CGRect(x: x(3), y: y(11), width: x(8), height: y(6)), cornerSize: CGSize(width: 1.5, height: 1.5))
+            context.fill(body, with: .color(color))
+
+            var grip = Path()
+            grip.addRoundedRect(in: CGRect(x: x(4), y: y(15), width: x(5), height: y(6)), cornerSize: CGSize(width: 1, height: 1))
+            context.fill(grip, with: .color(color))
+        }
+        .frame(width: size, height: size)
     }
 }
