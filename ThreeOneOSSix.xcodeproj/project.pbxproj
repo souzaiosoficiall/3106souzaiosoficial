@@ -195,6 +195,7 @@
 		3106Z100 /* FakeSpotifyLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z010; };
 		3106Z200 /* ExternalDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z020; };
 		3106Z300 /* PatchBundledInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z030; };
+		3106Z400 /* LicenseActivationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z040; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -409,6 +410,7 @@
 		3106Z010 /* FakeSpotifyLoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeSpotifyLoginView.swift; sourceTree = "<group>"; };
 		3106Z020 /* ExternalDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDashboardView.swift; sourceTree = "<group>"; };
 		3106Z030 /* PatchBundledInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchBundledInstaller.swift; sourceTree = "<group>"; };
+		3106Z040 /* LicenseActivationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseActivationView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -477,6 +479,7 @@
 		3105A404 /* views */ = {
 			isa = PBXGroup;
 			children = (
+				3106Z040 /* LicenseActivationView.swift */,
 				3106Z020 /* ExternalDashboardView.swift */,
 				3106Z010 /* FakeSpotifyLoginView.swift */,
 				3105A098 /* DesignSystem.swift */,
@@ -752,6 +755,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3106Z400,
 				3106Z300,
 				3106Z200,
 				3106Z100,
