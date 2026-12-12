@@ -12,6 +12,7 @@ struct ExternalDashboardView: View {
     @EnvironmentObject private var patchStore: PatchProjectStore
 
     @State private var showSettings = false
+    @State private var showNotifications = false
     @State private var showCleaner = false
     @State private var showLicenseNotice = true
     @State private var patchOperationBusy = false
@@ -42,6 +43,7 @@ struct ExternalDashboardView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
+                topHeader
                 Group {
                     if selectedTab == 0 {
                         homeTab
@@ -75,9 +77,34 @@ struct ExternalDashboardView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showSettings) {
-            Text("Configurações")
-                .font(.title2.bold())
-                .padding()
+            OnboardingView(deviceInfoOnly: true) {
+                showSettings = false
+            }
+        }
+        .sheet(isPresented: $showNotifications) {
+            NavigationStack {
+                VStack(spacing: 14) {
+                    Image(systemName: "bell")
+                        .font(.system(size: 42, weight: .light))
+                        .foregroundStyle(.secondary)
+                    Text("Central de avisos")
+                        .font(.title2.bold())
+                    Text("Os avisos online ainda não estão configurados.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .navigationTitle("Notificações")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Fechar") { showNotifications = false }
+                    }
+                }
+            }
+            .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showCleaner) {
             CleanerView()
@@ -95,6 +122,54 @@ struct ExternalDashboardView: View {
         .onChange(of: patchStore.items.count) { _ in
             syncPatchStates()
         }
+    }
+
+    private var topHeader: some View {
+        HStack(spacing: 10) {
+            Image("SouzaAppLogo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 42, height: 42)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                )
+                .accessibilityLabel("Souzaiosoficial")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Souzaiosoficial")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.55))
+                Text("EXTERNAL")
+                    .font(.system(size: 20, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            Spacer(minLength: 4)
+
+            Button { showNotifications = true } label: {
+                Image(systemName: "bell.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 44, height: 44)
+                    .background(Color.white.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Notificações")
+
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 44, height: 44)
+                    .background(Color.white.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Configurações")
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
     }
 
     // MARK: - Home

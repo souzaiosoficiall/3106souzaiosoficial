@@ -105,7 +105,12 @@ struct OnboardingView: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            AppLogo(size: 52)
+            Image("SouzaAppLogo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityLabel("Souzaiosoficial")
             Text("SOUZAIOSOFICIAL")
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .tracking(2.5)

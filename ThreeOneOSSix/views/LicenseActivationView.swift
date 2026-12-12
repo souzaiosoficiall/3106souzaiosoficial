@@ -36,6 +36,12 @@ struct LicenseActivationView: View {
                 Spacer(minLength: 24)
 
                 VStack(spacing: 10) {
+                    Image("SouzaAppLogo")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .accessibilityLabel("Souzaiosoficial")
                     Text("Souzaiosoficial")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .tracking(2.4)
