@@ -1,7 +1,7 @@
 import SwiftUI
 
 // A clearly identified license activation screen, with a timer-inspired design.
-struct LicenseActivationView: View {
+struct LegacyLicenseActivationView: View {
     let onUnlock: (String) -> Void
     var isBusy: Bool = false
     var message: String? = nil
@@ -127,7 +127,7 @@ struct LicenseActivationView: View {
     }
 }
 
-struct ActivationLoadingView: View {
+struct LegacyActivationLoadingView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
