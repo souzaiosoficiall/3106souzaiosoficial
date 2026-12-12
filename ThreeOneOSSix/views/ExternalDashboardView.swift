@@ -354,7 +354,6 @@ struct ExternalDashboardView: View {
 
             patchToggleRow(
                 title: "PESCOÇO SEGURO",
-                subtitle: "Arquivo pescoco.3106 / .3105",
                 icon: "scope",
                 isOn: $pescocoEnabled,
                 key: "pescoco"
@@ -362,7 +361,6 @@ struct ExternalDashboardView: View {
 
             patchToggleRow(
                 title: "PEITO SEGURO",
-                subtitle: "Arquivo peito.3106 / .3105",
                 icon: "target",
                 isOn: $peitoEnabled,
                 key: "peito"
@@ -376,7 +374,6 @@ struct ExternalDashboardView: View {
 
             patchToggleRow(
                 title: "PESCOÇO + ANT",
-                subtitle: "Arquivo pscant.3106 / .3105",
                 icon: "antenna.radiowaves.left.and.right",
                 isOn: $pescocoAntEnabled,
                 key: "pscant"
@@ -384,7 +381,6 @@ struct ExternalDashboardView: View {
 
             patchToggleRow(
                 title: "PEITO + ANT",
-                subtitle: "Arquivo ptatn.3106 / .3105",
                 icon: "antenna.radiowaves.left.and.right",
                 isOn: $peitoAntEnabled,
                 key: "ptatn"
