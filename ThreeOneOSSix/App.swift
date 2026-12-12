@@ -106,10 +106,10 @@ struct ThreeOneOSSixApp: App {
                             onOpenCompatibility: { showCompatibility = true }
                         )
                         .sheet(isPresented: $showCompatibility) {
-                            CompatibleVersionsView { showCompatibility = false }
+                            CompatibleVersionsView(onClose: { showCompatibility = false })
+                        }
                         )
-                    }
-                } else {
+                    } else {
                 ExternalDashboardView()
                     .environmentObject(appState)
                     .environmentObject(licenseManager)
