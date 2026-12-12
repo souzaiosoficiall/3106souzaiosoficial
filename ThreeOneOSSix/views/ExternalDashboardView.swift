@@ -365,6 +365,26 @@ struct ExternalDashboardView: View {
                 isOn: $peitoEnabled,
                 key: "peito"
             )
+
+            // Aviso de restauração
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.yellow)
+                Text("Nao se esqueça de clicar para restaurar os arquivos apos voce estiver no lobby, caso contrario, ban.")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.yellow.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.yellow.opacity(0.55), lineWidth: 1.2)
+            )
+            .padding(.top, 6)
+
         }
     }
 
@@ -387,6 +407,26 @@ struct ExternalDashboardView: View {
             )
 
             disabledHoloRow()
+
+            // Aviso de restauração
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.yellow)
+                Text("Nao se esqueça de clicar para restaurar os arquivos apos voce estiver no lobby, caso contrario, ban.")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.yellow.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.yellow.opacity(0.55), lineWidth: 1.2)
+            )
+            .padding(.top, 6)
+
         }
     }
 
