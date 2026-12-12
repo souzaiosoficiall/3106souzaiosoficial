@@ -416,11 +416,11 @@
 		3106Z020 /* ExternalDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDashboardView.swift; sourceTree = "<group>"; };
 		3106Z030 /* PatchBundledInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchBundledInstaller.swift; sourceTree = "<group>"; };
 		3106Z040 /* LicenseActivationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseActivationView.swift; sourceTree = "<group>"; };
-		3106X001 /* holograma.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = holograma.3105; sourceTree = "<group>"; };
-		3106X002 /* peito.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = peito.3105; sourceTree = "<group>"; };
-		3106X003 /* pescoco.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = pescoco.3105; sourceTree = "<group>"; };
-		3106X004 /* pscant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = pscant.3105; sourceTree = "<group>"; };
-		3106X005 /* ptatn.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ptatn.3105; sourceTree = "<group>"; };
+		3106X001 /* holograma.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/holograma.3105; sourceTree = "<group>"; };
+		3106X002 /* peito.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/peito.3105; sourceTree = "<group>"; };
+		3106X003 /* pescoco.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/pescoco.3105; sourceTree = "<group>"; };
+		3106X004 /* pscant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/pscant.3105; sourceTree = "<group>"; };
+		3106X005 /* ptatn.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/ptatn.3105; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
