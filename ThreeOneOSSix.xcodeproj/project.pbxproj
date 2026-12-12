@@ -196,6 +196,11 @@
 		3106Z200 /* ExternalDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z020; };
 		3106Z300 /* PatchBundledInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z030; };
 		3106Z400 /* LicenseActivationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z040; };
+		3106P101 /* holograma.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106P001; };
+		3106P102 /* peito.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106P002; };
+		3106P103 /* pescoco.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106P003; };
+		3106P104 /* pscant.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106P004; };
+		3106P105 /* ptatn.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106P005; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -411,6 +416,11 @@
 		3106Z020 /* ExternalDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDashboardView.swift; sourceTree = "<group>"; };
 		3106Z030 /* PatchBundledInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchBundledInstaller.swift; sourceTree = "<group>"; };
 		3106Z040 /* LicenseActivationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseActivationView.swift; sourceTree = "<group>"; };
+		3106P001 /* holograma.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = holograma.3105; sourceTree = "<group>"; };
+		3106P002 /* peito.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = peito.3105; sourceTree = "<group>"; };
+		3106P003 /* pescoco.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = pescoco.3105; sourceTree = "<group>"; };
+		3106P004 /* pscant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = pscant.3105; sourceTree = "<group>"; };
+		3106P005 /* ptatn.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ptatn.3105; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -745,6 +755,11 @@
 			files = (
 				3105A211,
 				3105A228,
+				3106P101,
+				3106P102,
+				3106P103,
+				3106P104,
+				3106P105,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
