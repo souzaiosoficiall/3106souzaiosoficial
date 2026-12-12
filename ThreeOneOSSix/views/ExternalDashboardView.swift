@@ -949,6 +949,19 @@ private struct ExternalSystemNotice: Decodable, Identifiable {
     let title: String
     let message: String
     let created_at: TimeInterval
+    let url: String?
+
+    var accessURL: URL? {
+        guard let url, url.count <= 1024,
+              url.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil,
+              !url.contains("\\"),
+              let components = URLComponents(string: url),
+              components.scheme?.lowercased() == "https",
+              let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil,
+              components.port == nil || components.port == 443 else { return nil }
+        return components.url
+    }
 }
 
 @MainActor
@@ -1049,6 +1062,9 @@ private struct ExternalNoticePopup: View {
                         .frame(maxWidth: .infinity)
                 }
                 .frame(maxHeight: 180)
+                if let url = notice.accessURL {
+                    ExternalNoticeAccessLink(url: url)
+                }
                 Toggle("Não mostrar este aviso novamente", isOn: $hideAgain)
                     .font(.footnote)
                     .tint(.red)
@@ -1070,6 +1086,34 @@ private struct ExternalNoticePopup: View {
             .background(Color(red: 0.10, green: 0.10, blue: 0.12), in: RoundedRectangle(cornerRadius: 24))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.red.opacity(0.30), lineWidth: 1))
             .padding(20)
+        }
+    }
+}
+
+private struct ExternalNoticeAccessLink: View {
+    let url: URL
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Link(destination: url) {
+                HStack(spacing: 8) {
+                    Text("ACESSAR")
+                        .font(.subheadline.bold())
+                    Image(systemName: "arrow.up.right")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .foregroundStyle(.white)
+                .background(Color(red: 0.56, green: 0.04, blue: 0.09), in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            if let host = url.host {
+                Text(verbatim: host)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
     }
 }
@@ -1104,6 +1148,9 @@ private struct ExternalNoticeHistory: View {
                             Text(verbatim: notice.message)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                            if let url = notice.accessURL {
+                                ExternalNoticeAccessLink(url: url)
+                            }
                             Text(Date(timeIntervalSince1970: notice.created_at).formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
