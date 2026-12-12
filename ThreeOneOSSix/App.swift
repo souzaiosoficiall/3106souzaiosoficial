@@ -102,8 +102,9 @@ struct ThreeOneOSSixApp: App {
                         )
                     }
                 } else {
-                ContentView()
+                ExternalDashboardView()
                     .environmentObject(appState)
+                    .environmentObject(licenseManager)
                     .environmentObject(patchDraftCoordinator)
                     .environmentObject(fileOperationCoordinator)
                     .environmentObject(patchStore)

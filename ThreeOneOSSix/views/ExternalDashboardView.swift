@@ -1,0 +1,853 @@
+import SwiftUI
+import UIKit
+import AudioToolbox
+
+/// Dashboard no estilo EXTERNAL (base 3105) adaptado para 3106.
+/// Abas: Principal / Visual / Perfil
+/// Toggles aplicam/restauram pacotes .3105 ou .3106 via DevicePatchService.
+struct ExternalDashboardView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var licenseManager: LicenseManager
+    @EnvironmentObject private var patchStore: PatchProjectStore
+
+    @State private var showSettings = false
+    @State private var showCleaner = false
+    @State private var showLicenseNotice = true
+    @State private var patchOperationBusy = false
+    @State private var patchMessage = "PRONTO — ESCOLHA UMA OPÇÃO"
+    @State private var pescocoEnabled = false
+    @State private var peitoEnabled = false
+    @State private var pescocoAntEnabled = false
+    @State private var peitoAntEnabled = false
+    @State private var holoEnabled = false
+    @State private var selectedTab = 0
+    @State private var showSuccessToast = false
+    @State private var successToastText = "Ativado com sucesso"
+
+    private let bannerURL = "https://i.imgur.com/Dy838X7.jpeg"
+
+    /// Nomes canônicos — tenta .3106 e depois .3105
+    private let packageCandidates: [String: [String]] = [
+        "pescoco": ["pescoco.3106", "pescoco.3105"],
+        "peito": ["peito.3106", "peito.3105"],
+        "pscant": ["pscant.3106", "pscant.3105"],
+        "ptatn": ["ptatn.3106", "ptatn.3105"],
+        "holograma": ["holograma.3106", "holograma.3105"]
+    ]
+
+    var body: some View {
+        ZStack {
+            ExternalBackdrop()
+                .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                Group {
+                    if selectedTab == 0 {
+                        homeTab
+                    } else if selectedTab == 1 {
+                        visualTab
+                    } else {
+                        profileTab
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                bottomTabBar
+            }
+
+            if showLicenseNotice {
+                licenseNoticeOverlay
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .zIndex(20)
+            }
+
+            if showSuccessToast {
+                VStack {
+                    Spacer()
+                    successToast
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 110)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(30)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showSettings) {
+            Text("Configurações")
+                .font(.title2.bold())
+                .padding()
+        }
+        .sheet(isPresented: $showCleaner) {
+            CleanerView()
+        }
+        .sheet(item: $patchStore.passwordRequest, onDismiss: patchStore.cancelUnlock) { _ in
+            ExternalPatchUnlockPrompt(store: patchStore)
+        }
+        .onAppear {
+            syncPatchStates()
+        }
+        .onChange(of: scenePhase) { phase in
+            guard phase == .active, !patchOperationBusy else { return }
+            syncPatchStates()
+        }
+        .onChange(of: patchStore.items.count) { _ in
+            syncPatchStates()
+        }
+    }
+
+    // MARK: - Home
+
+    private var homeTab: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                bannerView
+
+                Text("Escolha sua opção de patch")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.top, 2)
+
+                Text("Ative uma opção para aplicar o arquivo configurado.")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.48))
+
+                patchSection
+
+                if hasActivePatch {
+                    restoreOriginalButton
+                }
+
+                operationStatus
+                usageWarning
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 100)
+        }
+    }
+
+    private var visualTab: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                bannerView
+
+                Text("Opções visuais")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.top, 2)
+
+                Text("Ative uma opção visual para aplicar o arquivo configurado.")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.48))
+
+                visualSection
+
+                if hasActiveVisualPatch {
+                    restoreOriginalButton
+                }
+
+                operationStatus
+                usageWarning
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 100)
+        }
+    }
+
+    private var profileTab: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                bannerView
+
+                Text("Minha conta")
+                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.top, 2)
+
+                profileInfoCard
+                developerSection
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 100)
+        }
+    }
+
+    private var profileInfoCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            profileRow(
+                title: "STATUS",
+                value: licenseManager.isActive ? "Licença ativa" : "Sem licença",
+                icon: "checkmark.seal.fill"
+            )
+            profileRow(
+                title: "EXPIRAÇÃO",
+                value: licenseManager.formattedExpiration,
+                icon: "calendar"
+            )
+            if let key = licenseManager.licenseKey {
+                profileRow(
+                    title: "CHAVE",
+                    value: maskedLicenseKey(key),
+                    icon: "key.fill",
+                    monospaced: true
+                )
+            }
+        }
+        .padding(16)
+        .background(Color.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+        )
+    }
+
+    private var developerSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("DESENVOLVEDOR")
+                .font(.system(size: 12, weight: .black, design: .rounded))
+                .tracking(1.1)
+                .foregroundStyle(.white)
+                .padding(.bottom, 3)
+
+            developerLink(
+                title: "TELEGRAM CRIADOR",
+                subtitle: "t.me/rolyproxy",
+                icon: "paperplane.fill",
+                url: "https://t.me/rolyproxy"
+            )
+
+            developerLink(
+                title: "CANAL DO YOUTUBE",
+                subtitle: "youtube.com/@souzaiosoficial",
+                icon: "play.rectangle.fill",
+                url: "https://www.youtube.com/@souzaiosoficial"
+            )
+
+            developerLink(
+                title: "TODA MINHA COMUNIDADE",
+                subtitle: "slat.cc/souzaiosoficial",
+                icon: "arrow.up.right",
+                url: "https://slat.cc/souzaiosoficial"
+            )
+
+            developerLink(
+                title: "MINHA LOJA OFICIAL",
+                subtitle: "souzaiosoficial.lovable.app",
+                icon: "cart.fill",
+                url: "https://souzaiosoficial.lovable.app/"
+            )
+        }
+    }
+
+    private func developerLink(title: String, subtitle: String, icon: String, url: String) -> some View {
+        Button {
+            guard let destination = URL(string: url) else { return }
+            UIApplication.shared.open(destination)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(ExternalTheme.accent)
+                    .frame(width: 38, height: 38)
+                    .background(ExternalTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text(subtitle)
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.4))
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.30))
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 62)
+            .background(Color.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var patchSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("OPÇÕES DE PATCH", icon: "gamecontroller.fill")
+
+            patchToggleRow(
+                title: "PESCOÇO SEGURO",
+                subtitle: "Arquivo pescoco.3106 / .3105",
+                icon: "scope",
+                isOn: $pescocoEnabled,
+                key: "pescoco"
+            )
+
+            patchToggleRow(
+                title: "PEITO SEGURO",
+                subtitle: "Arquivo peito.3106 / .3105",
+                icon: "target",
+                isOn: $peitoEnabled,
+                key: "peito"
+            )
+        }
+    }
+
+    private var visualSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("VISUAL", icon: "eye.fill")
+
+            patchToggleRow(
+                title: "PESCOÇO + ANT",
+                subtitle: "Arquivo pscant.3106 / .3105",
+                icon: "antenna.radiowaves.left.and.right",
+                isOn: $pescocoAntEnabled,
+                key: "pscant"
+            )
+
+            patchToggleRow(
+                title: "PEITO + ANT",
+                subtitle: "Arquivo ptatn.3106 / .3105",
+                icon: "antenna.radiowaves.left.and.right",
+                isOn: $peitoAntEnabled,
+                key: "ptatn"
+            )
+
+            disabledPatchToggleRow(
+                title: "HOLO NAS ARMAS",
+                subtitle: "Arquivo holograma.3106 / .3105",
+                icon: "sparkles"
+            )
+        }
+    }
+
+    private func disabledPatchToggleRow(title: String, subtitle: String, icon: String) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.gray)
+                .frame(width: 40, height: 40)
+                .background(Color.gray.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .black, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.48))
+                Text("Em desenvolvimento.")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.28))
+            }
+
+            Spacer()
+
+            Text("BLOQUEADO")
+                .font(.system(size: 9, weight: .black, design: .rounded))
+                .tracking(0.6)
+                .foregroundStyle(.white.opacity(0.25))
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 68)
+        .background(Color.black.opacity(0.30), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.055), lineWidth: 1)
+        )
+    }
+
+    private func patchToggleRow(
+        title: String,
+        subtitle: String,
+        icon: String,
+        isOn: Binding<Bool>,
+        key: String
+    ) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(isOn.wrappedValue ? .green : ExternalTheme.accent)
+                .frame(width: 40, height: 40)
+                .background(
+                    (isOn.wrappedValue ? Color.green : ExternalTheme.accent).opacity(0.10),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(subtitle)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.35))
+            }
+
+            Spacer()
+
+            Toggle(
+                "",
+                isOn: Binding(
+                    get: { isOn.wrappedValue },
+                    set: { _ in
+                        togglePatch(key: key, state: isOn)
+                    }
+                )
+            )
+            .labelsHidden()
+            .tint(.green)
+            .disabled(patchOperationBusy)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 68)
+        .background(Color.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(
+                    isOn.wrappedValue ? Color.green.opacity(0.30) : Color.white.opacity(0.07),
+                    lineWidth: 1
+                )
+        )
+    }
+
+    private var restoreOriginalButton: some View {
+        Button {
+            restoreOriginal()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.counterclockwise.circle.fill")
+                    .font(.system(size: 18, weight: .bold))
+                Text("RESTAURAR ORIGINAL")
+                    .font(.system(size: 14, weight: .black, design: .rounded))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(
+                Capsule()
+                    .fill(patchOperationBusy ? ExternalTheme.accent.opacity(0.4) : Color.green.opacity(0.85))
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(patchOperationBusy)
+        .padding(.top, 4)
+    }
+
+    private var hasActivePatch: Bool {
+        pescocoEnabled || peitoEnabled
+    }
+
+    private var hasActiveVisualPatch: Bool {
+        pescocoAntEnabled || peitoAntEnabled || holoEnabled
+    }
+
+    private var operationStatus: some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(patchOperationBusy ? Color.orange : Color.green)
+                .frame(width: 8, height: 8)
+            Text(patchMessage)
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.55))
+                .lineLimit(2)
+            Spacer()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var usageWarning: some View {
+        Text("Use apenas arquivos de fontes confiáveis. O EXTERNAL aplica o conteúdo do pacote no app alvo.")
+            .font(.system(size: 10, weight: .medium, design: .rounded))
+            .foregroundStyle(.white.opacity(0.32))
+            .padding(.top, 4)
+    }
+
+    private var bannerView: some View {
+        AsyncImage(url: URL(string: bannerURL)) { phase in
+            switch phase {
+            case .success(let image):
+                image
+                    .resizable()
+                    .scaledToFill()
+            default:
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.white.opacity(0.06))
+            }
+        }
+        .frame(height: 120)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+        )
+    }
+
+    private var bottomTabBar: some View {
+        HStack(spacing: 0) {
+            tabButton(icon: "house.fill", title: "Principal", index: 0)
+            tabButton(icon: "eye.fill", title: "Visual", index: 1)
+            tabButton(icon: "person.fill", title: "Perfil", index: 2)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color(red: 0.08, green: 0.08, blue: 0.09).opacity(0.94))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+        )
+        .padding(.horizontal, 18)
+        .padding(.bottom, 10)
+    }
+
+    private func tabButton(icon: String, title: String, index: Int) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                selectedTab = index
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .bold))
+                Text(title)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+            }
+            .foregroundStyle(selectedTab == index ? ExternalTheme.accent : .white.opacity(0.40))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var licenseNoticeOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.72)
+                .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 11) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 21, weight: .bold))
+                        .foregroundStyle(.green)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("ACESSO LIBERADO")
+                            .font(.system(size: 16, weight: .black, design: .rounded))
+                            .foregroundStyle(.white)
+                        Text("Sua KEY está ativa neste dispositivo")
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.44))
+                    }
+                }
+
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        showLicenseNotice = false
+                    }
+                } label: {
+                    Text("CONTINUAR")
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Color.green, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(22)
+            .background(Color(red: 0.1, green: 0.1, blue: 0.11), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            )
+            .padding(.horizontal, 28)
+        }
+    }
+
+    private var successToast: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(.green)
+            Text(successToastText)
+                .font(.system(size: 13, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                .stroke(Color.green.opacity(0.30), lineWidth: 1)
+        )
+    }
+
+    private func sectionHeader(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .font(.system(size: 12, weight: .black, design: .rounded))
+            .tracking(1.2)
+            .foregroundStyle(ExternalTheme.accent)
+            .padding(.top, 2)
+    }
+
+    private func profileRow(
+        title: String,
+        value: String,
+        icon: String,
+        monospaced: Bool = false
+    ) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(ExternalTheme.accent)
+                .frame(width: 32, height: 32)
+                .background(ExternalTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .tracking(1)
+                    .foregroundStyle(.white.opacity(0.38))
+                Text(value)
+                    .font(.system(size: 12, weight: .bold, design: monospaced ? .monospaced : .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer()
+        }
+        .padding(11)
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+    }
+
+    private func maskedLicenseKey(_ key: String) -> String {
+        guard key.count > 8 else { return key }
+        return String(key.prefix(4)) + "••••" + String(key.suffix(4))
+    }
+
+    // MARK: - Patch logic
+
+    private func findItem(for key: String) -> PatchLibraryItem? {
+        guard let names = packageCandidates[key] else { return nil }
+        return patchStore.items.first { item in
+            names.contains { name in
+                item.packageURL.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
+            }
+        }
+    }
+
+    private func isPatchActive(key: String) -> Bool {
+        guard let item = findItem(for: key) else { return false }
+        return DevicePatchService.latestReceipt(projectID: item.id) != nil
+    }
+
+    private func syncPatchStates() {
+        pescocoEnabled = isPatchActive(key: "pescoco")
+        peitoEnabled = isPatchActive(key: "peito")
+        pescocoAntEnabled = isPatchActive(key: "pscant")
+        peitoAntEnabled = isPatchActive(key: "ptatn")
+        holoEnabled = isPatchActive(key: "holograma")
+    }
+
+    private func setPatchState(key: String, enabled: Bool) {
+        switch key {
+        case "pescoco": pescocoEnabled = enabled
+        case "peito": peitoEnabled = enabled
+        case "pscant": pescocoAntEnabled = enabled
+        case "ptatn": peitoAntEnabled = enabled
+        case "holograma": holoEnabled = enabled
+        default: break
+        }
+    }
+
+    private func togglePatch(key: String, state: Binding<Bool>) {
+        guard !patchOperationBusy else { return }
+        let turningOn = !state.wrappedValue
+
+        guard let item = findItem(for: key) else {
+            patchMessage = "PACOTE NÃO ENCONTRADO — IMPORTE O .3106/.3105"
+            return
+        }
+
+        guard let project = item.project else {
+            patchStore.requestUnlock(for: item)
+            patchMessage = "DESBLOQUEIE O PACOTE PARA CONTINUAR"
+            return
+        }
+
+        patchOperationBusy = true
+        patchMessage = turningOn ? "APLICANDO PATCH…" : "RESTAURANDO…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            var resultOK = false
+            do {
+                if turningOn {
+                    _ = try DevicePatchService.apply(project: project)
+                    resultOK = true
+                } else {
+                    if let receipt = DevicePatchService.latestReceipt(projectID: item.id) {
+                        try DevicePatchService.restore(receipt: receipt)
+                        resultOK = true
+                    }
+                }
+            } catch {
+                log("patch toggle failed: \(String(describing: error))")
+            }
+
+            DispatchQueue.main.async {
+                self.syncPatchStates()
+                self.patchOperationBusy = false
+                if resultOK {
+                    self.setPatchState(key: key, enabled: turningOn)
+                    self.patchMessage = turningOn ? "PATCH APLICADO" : "ORIGINAL RESTAURADO"
+                    self.successToastText = turningOn ? "Ativado com sucesso" : "Original restaurado"
+                    self.showSuccessToast = true
+                    AudioServicesPlaySystemSound(1057)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            self.showSuccessToast = false
+                        }
+                    }
+                } else {
+                    self.patchMessage = "FALHA NA OPERAÇÃO"
+                }
+            }
+        }
+    }
+
+    private func restoreOriginal() {
+        guard !patchOperationBusy else { return }
+
+        let keys = ["pescoco", "peito", "pscant", "ptatn", "holograma"]
+        let activeIDs: [UUID] = keys.compactMap { key in
+            guard let item = findItem(for: key) else { return nil }
+            guard DevicePatchService.latestReceipt(projectID: item.id) != nil else { return nil }
+            return item.id
+        }
+
+        guard !activeIDs.isEmpty else {
+            syncPatchStates()
+            patchMessage = "NENHUM PATCH ATIVO"
+            return
+        }
+
+        patchOperationBusy = true
+        patchMessage = "RESTAURANDO ARQUIVO ORIGINAL…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            var success = true
+            for id in activeIDs {
+                guard let receipt = DevicePatchService.latestReceipt(projectID: id) else { continue }
+                do {
+                    try DevicePatchService.restore(receipt: receipt)
+                } catch {
+                    success = false
+                    log("restore original failed: \(String(describing: error))")
+                }
+            }
+
+            DispatchQueue.main.async {
+                self.syncPatchStates()
+                self.patchOperationBusy = false
+                if success {
+                    self.patchMessage = "ARQUIVO ORIGINAL RESTAURADO"
+                    self.successToastText = "Original restaurado"
+                    self.showSuccessToast = true
+                    AudioServicesPlaySystemSound(1057)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            self.showSuccessToast = false
+                        }
+                    }
+                } else {
+                    self.patchMessage = "RESTAURAÇÃO PARCIAL — VERIFIQUE O STATUS"
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Theme / helpers locais (não dependem do DesignSystem 3105)
+
+enum ExternalTheme {
+    static let accent = Color(red: 0.42, green: 0.008, blue: 0.016)
+}
+
+struct ExternalBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.06, green: 0.06, blue: 0.07),
+                    Color(red: 0.04, green: 0.04, blue: 0.045),
+                    Color(red: 0.02, green: 0.02, blue: 0.025)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            RadialGradient(
+                colors: [
+                    ExternalTheme.accent.opacity(0.18),
+                    ExternalTheme.accent.opacity(0.05),
+                    .clear
+                ],
+                center: .topTrailing,
+                startRadius: 20,
+                endRadius: 320
+            )
+            RadialGradient(
+                colors: [
+                    Color.white.opacity(0.04),
+                    .clear
+                ],
+                center: .bottomLeading,
+                startRadius: 10,
+                endRadius: 280
+            )
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct ExternalPatchUnlockPrompt: View {
+    @ObservedObject var store: PatchProjectStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                Text("Desbloquear pacote")
+                    .font(.title2.bold())
+                SecureField("Senha", text: $password)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(.horizontal)
+                Button("Desbloquear") {
+                    store.unlock(password: password)
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") {
+                        store.cancelUnlock()
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+}
