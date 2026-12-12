@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import UIKit
 import AudioToolbox
 
@@ -13,6 +14,7 @@ struct ExternalDashboardView: View {
 
     @State private var showSettings = false
     @State private var showNotifications = false
+    @StateObject private var notices = ExternalNoticeStore()
     @State private var showCleaner = false
     @State private var showLicenseNotice = true
     @State private var patchOperationBusy = false
@@ -64,6 +66,15 @@ struct ExternalDashboardView: View {
                     .zIndex(20)
             }
 
+            if !showLicenseNotice && !showSettings && !showNotifications && !showCleaner,
+               let notice = notices.popupNotice {
+                ExternalNoticePopup(notice: notice) { hideAgain in
+                    notices.dismiss(notice, permanently: hideAgain)
+                }
+                .id(notice.id)
+                .zIndex(40)
+            }
+
             if showSuccessToast {
                 VStack {
                     Spacer()
@@ -82,29 +93,16 @@ struct ExternalDashboardView: View {
             }
         }
         .sheet(isPresented: $showNotifications) {
-            NavigationStack {
-                VStack(spacing: 14) {
-                    Image(systemName: "bell")
-                        .font(.system(size: 42, weight: .light))
-                        .foregroundStyle(.secondary)
-                    Text("Central de avisos")
-                        .font(.title2.bold())
-                    Text("Os avisos online ainda não estão configurados.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle("Notificações")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Fechar") { showNotifications = false }
-                    }
-                }
+            ExternalNoticeHistory(store: notices)
+                .preferredColorScheme(.dark)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                await notices.refresh()
+                do { try await Task.sleep(nanoseconds: 30_000_000_000) }
+                catch { return }
             }
-            .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showCleaner) {
             CleanerView()
@@ -153,6 +151,15 @@ struct ExternalDashboardView: View {
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 44, height: 44)
                     .background(Color.white.opacity(0.08), in: Circle())
+                    .overlay(alignment: .topTrailing) {
+                        if notices.unreadCount > 0 {
+                            Text(notices.unreadCount > 99 ? "99+" : String(notices.unreadCount))
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(4)
+                                .background(Color.red, in: Capsule())
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Notificações")
@@ -931,5 +938,200 @@ struct ExternalPistolIcon: View {
             context.fill(grip, with: .color(color))
         }
         .frame(width: size, height: size)
+    }
+}
+
+
+// MARK: - Text-only public announcements
+
+private struct ExternalSystemNotice: Decodable, Identifiable {
+    let id: Int
+    let title: String
+    let message: String
+    let created_at: TimeInterval
+}
+
+@MainActor
+private final class ExternalNoticeStore: ObservableObject {
+    private static let endpoint = URL(string: "https://souzakeys.duckdns.org/app-notices/v1/notices")!
+    private static let readKey = "external.notices.read.v1"
+    private static let hiddenKey = "external.notices.hidden.v1"
+
+    @Published private(set) var items: [ExternalSystemNotice] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorText: String?
+    @Published private var readIDs = Set(UserDefaults.standard.array(forKey: ExternalNoticeStore.readKey) as? [Int] ?? [])
+    @Published private var hiddenIDs = Set(UserDefaults.standard.array(forKey: ExternalNoticeStore.hiddenKey) as? [Int] ?? [])
+    @Published private var dismissedThisSession: Set<Int> = []
+
+    var unreadCount: Int { items.filter { !readIDs.contains($0.id) }.count }
+    var popupNotice: ExternalSystemNotice? {
+        guard let newest = items.first,
+              !hiddenIDs.contains(newest.id),
+              !dismissedThisSession.contains(newest.id) else { return nil }
+        return newest
+    }
+
+    func refresh() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            var request = URLRequest(url: Self.endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try Task.checkCancellation()
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200, data.count <= 512_000 else {
+                throw URLError(.badServerResponse)
+            }
+            let result = try JSONDecoder().decode([ExternalSystemNotice].self, from: data)
+            items = Array(result.sorted { $0.id > $1.id }.prefix(30))
+            errorText = nil
+        } catch {
+            if !Task.isCancelled {
+                errorText = "Não foi possível consultar os avisos. Tente novamente."
+            }
+        }
+    }
+
+    func markAllRead() {
+        readIDs.formUnion(items.map(\.id))
+        UserDefaults.standard.set(Array(readIDs), forKey: Self.readKey)
+    }
+
+    func dismiss(_ notice: ExternalSystemNotice, permanently: Bool) {
+        dismissedThisSession.insert(notice.id)
+        readIDs.insert(notice.id)
+        UserDefaults.standard.set(Array(readIDs), forKey: Self.readKey)
+        if permanently {
+            hiddenIDs.insert(notice.id)
+            UserDefaults.standard.set(Array(hiddenIDs), forKey: Self.hiddenKey)
+        }
+    }
+}
+
+private struct ExternalNoticePopup: View {
+    let notice: ExternalSystemNotice
+    let onClose: (Bool) -> Void
+    @State private var hideAgain = false
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.75)
+                .ignoresSafeArea()
+                .onTapGesture {}
+            VStack(spacing: 18) {
+                HStack {
+                    Text("COMUNICADO OFICIAL")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .tracking(1.2)
+                        .foregroundStyle(.red)
+                    Spacer()
+                    Button { onClose(hideAgain) } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Fechar aviso")
+                }
+                Image(systemName: "megaphone.fill")
+                    .font(.system(size: 42, weight: .semibold))
+                    .foregroundStyle(Color.red)
+                Text(verbatim: notice.title)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                ScrollView {
+                    Text(verbatim: notice.message)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(maxHeight: 180)
+                Toggle("Não mostrar este aviso novamente", isOn: $hideAgain)
+                    .font(.footnote)
+                    .tint(.red)
+                Button { onClose(hideAgain) } label: {
+                    Text("FECHAR AVISO")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(Color(red: 0.56, green: 0.04, blue: 0.09), in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                Text("Souzaiosoficial")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(22)
+            .frame(maxWidth: 360)
+            .background(Color(red: 0.10, green: 0.10, blue: 0.12), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.red.opacity(0.30), lineWidth: 1))
+            .padding(20)
+        }
+    }
+}
+
+private struct ExternalNoticeHistory: View {
+    @ObservedObject var store: ExternalNoticeStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if store.isLoading && store.items.isEmpty {
+                        ProgressView("Consultando avisos…")
+                            .frame(maxWidth: .infinity)
+                    }
+                    if let error = store.errorText {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    if store.items.isEmpty && !store.isLoading && store.errorText == nil {
+                        Label("Nenhum comunicado publicado", systemImage: "bell")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
+                    ForEach(store.items) { notice in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(notice.title, systemImage: "megaphone")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                            Text(verbatim: notice.message)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Text(Date(timeIntervalSince1970: notice.created_at).formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+                    }
+                }
+                .padding(20)
+            }
+            .background(Color.black)
+            .navigationTitle("Notificações")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fechar") { dismiss() }
+                }
+            }
+            .task {
+                store.markAllRead()
+                await store.refresh()
+                if !Task.isCancelled { store.markAllRead() }
+            }
+            .refreshable {
+                await store.refresh()
+                store.markAllRead()
+            }
+        }
     }
 }
