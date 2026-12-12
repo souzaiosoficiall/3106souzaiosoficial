@@ -423,7 +423,7 @@ struct ExternalDashboardView: View {
 
     private func patchToggleRow(
         title: String,
-        subtitle: String,
+        subtitle: String = "",
         icon: String,
         isOn: Binding<Bool>,
         key: String
@@ -442,9 +442,11 @@ struct ExternalDashboardView: View {
                 Text(title)
                     .font(.system(size: 14, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
-                Text(subtitle)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.35))
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.35))
+                }
             }
 
             Spacer()
