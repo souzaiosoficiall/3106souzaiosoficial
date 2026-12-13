@@ -27,6 +27,8 @@ struct ExternalDashboardView: View {
     @State private var selectedTab = 0
     @State private var showSuccessToast = false
     @State private var successToastText = "Ativado com sucesso"
+    @StateObject private var filesScanCoordinator = ScanCoordinator()
+    @State private var filesTabSession = FilesTabSession()
 
     private let bannerURL = "https://i.imgur.com/Dy838X7.jpeg"
 
@@ -51,6 +53,8 @@ struct ExternalDashboardView: View {
                         homeTab
                     } else if selectedTab == 1 {
                         visualTab
+                    } else if selectedTab == 2 {
+                        filesTab
                     } else {
                         profileTab
                     }
@@ -256,6 +260,17 @@ struct ExternalDashboardView: View {
             .padding(.top, 12)
             .padding(.bottom, 100)
         }
+    }
+
+    private var filesTab: some View {
+        AppDataBrowserView(
+            tabSession: $filesTabSession,
+            onOpenSettings: { showSettings = true },
+            onOpenLogs: { showNotifications = true },
+            dashboardMode: true
+        )
+        .environmentObject(filesScanCoordinator)
+        .preferredColorScheme(.dark)
     }
 
     private var profileInfoCard: some View {
@@ -593,7 +608,8 @@ struct ExternalDashboardView: View {
         HStack(spacing: 0) {
             tabButton(icon: "house.fill", title: "Principal", index: 0)
             tabButton(icon: "eye.fill", title: "Visual", index: 1)
-            tabButton(icon: "person.fill", title: "Perfil", index: 2)
+            tabButton(icon: "folder.fill", title: "Files", index: 2)
+            tabButton(icon: "person.fill", title: "Perfil", index: 3)
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 6)

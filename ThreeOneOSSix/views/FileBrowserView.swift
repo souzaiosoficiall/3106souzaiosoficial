@@ -1927,6 +1927,16 @@ private struct GrantDiagnosticsBanner: View {
                 .foregroundStyle(.red.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
+            ScrollView {
+                Text(fullDiagnosticText)
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.primary.opacity(0.82))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .padding(8)
+            }
+            .frame(maxHeight: 180)
+            .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
             HStack {
                 Button(language.text("sandbox.banner.copy"), action: copyDiagnostics)
                     .font(.footnote.weight(.medium))
@@ -1957,6 +1967,13 @@ private struct GrantDiagnosticsBanner: View {
             return language.text("sandbox.banner.generic")
         }
         return "\(language.text(GrantRetry.failureKey(for: last.code))) — grant=\(last.code) path=\(last.path)"
+    }
+
+    private var fullDiagnosticText: String {
+        SandboxDiagnostics.exportText(
+            probeResult: nil,
+            lsLayoutHit: SandboxDiagnosticsView.lsLayoutSummary()
+        )
     }
 
     private func copyDiagnostics() {

@@ -22,15 +22,18 @@ struct AppDataBrowserView: View {
     @Binding private var tabSession: FilesTabSession
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
+    private let dashboardMode: Bool
 
     init(
         tabSession: Binding<FilesTabSession>,
         onOpenSettings: @escaping () -> Void = {},
-        onOpenLogs: @escaping () -> Void = {}
+        onOpenLogs: @escaping () -> Void = {},
+        dashboardMode: Bool = false
     ) {
         _tabSession = tabSession
         self.onOpenSettings = onOpenSettings
         self.onOpenLogs = onOpenLogs
+        self.dashboardMode = dashboardMode
     }
 
     private var filteredApps: [InstalledApp] {
@@ -102,7 +105,7 @@ struct AppDataBrowserView: View {
     private func navigationContent(tabID: UUID) -> some View {
         NavigationStack(path: navigationPath(for: tabID)) {
             appList
-            .navigationTitle(language.text("browser.title"))
+            .navigationTitle(dashboardMode ? "Souzaiosoficial Arquivos" : language.text("browser.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -173,6 +176,28 @@ struct AppDataBrowserView: View {
 
     private var appList: some View {
         VStack(spacing: 0) {
+            if dashboardMode {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(Color.red)
+                        .frame(width: 8, height: 8)
+                        .overlay {
+                            if isLoading || isResolving {
+                                Circle()
+                                    .stroke(Color.red.opacity(0.45), lineWidth: 3)
+                                    .scaleEffect(1.8)
+                                    .opacity(0.7)
+                            }
+                        }
+                    Text(isLoading || isResolving ? "Carregando apps e pastas…" : "Apps e pastas disponíveis")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
+                    Spacer()
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 9)
+                .background(Color.black.opacity(0.25))
+            }
             if horizontalSizeClass == .regular {
                 FilesTabStrip(session: $tabSession)
             }
