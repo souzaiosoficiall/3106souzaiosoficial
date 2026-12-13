@@ -45,9 +45,15 @@ jobs:
           : > "$REPORT"
           echo "App Group entitlement validation" | tee -a "$REPORT"
           echo "Source: $ENTITLEMENTS" | tee -a "$REPORT"
-          plutil -extract 'com.apple.security.application-groups' xml1 -o - "$ENTITLEMENTS" \
-            | tee -a "$REPORT"
-          if ! grep -q 'group\.' "$ENTITLEMENTS"; then
+          # plutil -extract treats dots as key-path separators; -p prints the
+          # plist while preserving the entitlement's dotted key literally.
+          PLIST_OUTPUT=$(plutil -p "$ENTITLEMENTS")
+          echo "$PLIST_OUTPUT" | tee -a "$REPORT"
+          if ! echo "$PLIST_OUTPUT" | grep -Fq 'com.apple.security.application-groups'; then
+            echo "FAIL: App Group entitlement key is missing" | tee -a "$REPORT"
+            exit 1
+          fi
+          if ! echo "$PLIST_OUTPUT" | grep -q 'group\.'; then
             echo "FAIL: no group.* identifier in the entitlement file" | tee -a "$REPORT"
             exit 1
           fi
