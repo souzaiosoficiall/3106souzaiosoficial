@@ -32,6 +32,41 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build
 
+      # An unsigned IPA cannot carry the final provisioning profile, so the
+      # installed signature must be checked separately. This gate verifies
+      # that the source entitlement is wired into the Release target before
+      # packaging, and publishes a report for troubleshooting re-sign tools.
+      - name: Validate App Group entitlement configuration
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/app-group-entitlement-check.txt"
+          ENTITLEMENTS="ThreeOneOSSix/ThreeOneOSSix.entitlements"
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/3106.app"
+          : > "$REPORT"
+          echo "App Group entitlement validation" | tee -a "$REPORT"
+          echo "Source: $ENTITLEMENTS" | tee -a "$REPORT"
+          plutil -extract 'com.apple.security.application-groups' xml1 -o - "$ENTITLEMENTS" \
+            | tee -a "$REPORT"
+          if ! grep -q 'group\.' "$ENTITLEMENTS"; then
+            echo "FAIL: no group.* identifier in the entitlement file" | tee -a "$REPORT"
+            exit 1
+          fi
+          SETTINGS=$(xcodebuild -project ThreeOneOSSix.xcodeproj -scheme 3106 \
+            -configuration Release -sdk iphoneos -showBuildSettings)
+          echo "$SETTINGS" | grep -E 'CODE_SIGN_ENTITLEMENTS|PRODUCT_BUNDLE_IDENTIFIER' \
+            | tee -a "$REPORT"
+          if ! echo "$SETTINGS" | grep -q 'CODE_SIGN_ENTITLEMENTS = ThreeOneOSSix/ThreeOneOSSix.entitlements'; then
+            echo "FAIL: Release target is not wired to the expected entitlements file" | tee -a "$REPORT"
+            exit 1
+          fi
+          if codesign -d --entitlements :- "$APP" > "$RUNNER_TEMP/built-entitlements.plist" 2>/dev/null; then
+            echo "Built product signature entitlements:" | tee -a "$REPORT"
+            cat "$RUNNER_TEMP/built-entitlements.plist" | tee -a "$REPORT"
+          else
+            echo "Build is unsigned as expected; final App Group depends on the installer/re-sign profile." | tee -a "$REPORT"
+          fi
+          cp "$REPORT" app-group-entitlement-check.txt
+
       - name: Package unsigned IPA
         run: |
           APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/3106.app"
@@ -70,4 +105,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 3106-unsigned-ipa
-          path: "3106-*-unsigned.ipa"
+          path: |
+            3106-*-unsigned.ipa
+            app-group-entitlement-check.txt
