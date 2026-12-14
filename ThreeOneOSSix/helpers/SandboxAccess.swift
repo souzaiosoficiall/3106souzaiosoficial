@@ -219,6 +219,20 @@ enum SandboxAccess {
                 pathC = clean.utf8CString.map { Int8($0) }
                 handle = writable ? worse_query_grant_ex(&pathC, 1) : worse_query_grant(&pathC)
             }
+            // -6 = token rejected on this exact path (common on protected
+            // containers like Free Fire). Try a few path variants before giving up.
+            if handle == -6 {
+                let variants = pathVariants(for: clean)
+                for variant in variants {
+                    var vC = variant.utf8CString.map { Int8($0) }
+                    let vHandle = writable ? worse_query_grant_ex(&vC, 1) : worse_query_grant(&vC)
+                    if vHandle >= 0 {
+                        log("sandbox: worse_query token recovered via variant \(variant)")
+                        handle = vHandle
+                        break
+                    }
+                }
+            }
         case .unsupported:
             handle = -1
         }
@@ -314,4 +328,30 @@ enum SandboxAccess {
             break
         }
     }
+
+    /// Path variants tried when worse_query returns -6 (token rejected).
+    private static func pathVariants(for path: String) -> [String] {
+        var result: [String] = []
+        let trimmed = path.hasSuffix("/") && path.count > 1 ? String(path.dropLast()) : path
+
+        // Toggle /private prefix
+        if trimmed.hasPrefix("/private/") {
+            result.append(String(trimmed.dropFirst(8))) // remove /private
+        } else if trimmed.hasPrefix("/") {
+            result.append("/private" + trimmed)
+        }
+
+        // Common subdirectories that sometimes accept the token when the root doesn't
+        for sub in ["/Documents", "/Library/Caches", "/Library"] {
+            let candidate = trimmed + sub
+            if !result.contains(candidate) { result.append(candidate) }
+            if trimmed.hasPrefix("/private/") {
+                let noPrivate = String(trimmed.dropFirst(8)) + sub
+                if !result.contains(noPrivate) { result.append(noPrivate) }
+            }
+        }
+
+        return result.filter { $0 != trimmed }
+    }
+
 }
