@@ -143,10 +143,6 @@ struct ExternalDashboardView: View {
                     .foregroundStyle(.white)
             }
             Spacer(minLength: 4)
-}
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Notificações")
 
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape.fill")
