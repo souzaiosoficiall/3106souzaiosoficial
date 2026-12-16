@@ -501,6 +501,7 @@
 		3105A404 /* views */ = {
 			isa = PBXGroup;
 			children = (
+				3106Z050 /* FakeCompassView.swift */,
 				3106Z040 /* LicenseActivationView.swift */,
 				3106Z020 /* ExternalDashboardView.swift */,
 				3106Z010 /* FakeSpotifyLoginView.swift */,
