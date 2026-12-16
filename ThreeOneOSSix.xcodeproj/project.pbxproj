@@ -206,6 +206,7 @@
 		3106X108 /* hsaltopsc.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X008; };
 		3106X109 /* hspsc.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X009; };
 		3106X110 /* hspt.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X010; };
+		3106Z250 /* FakeCompassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106Z050; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -431,6 +432,7 @@
 		3106X008 /* hsaltopsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsaltopsc.3105; sourceTree = "<group>"; };
 		3106X009 /* hspsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hspsc.3105; sourceTree = "<group>"; };
 		3106X010 /* hspt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hspt.3105; sourceTree = "<group>"; };
+		3106Z050 /* FakeCompassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeCompassView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -791,6 +793,7 @@
 				3106Z200,
 				3106Z100,
 				3105A200, 3105A201, 3105A203, 3105A204,
+				3106Z250,
 				3105A205,
 				CB7C5FAEC33F408F8A0E6298, 3105A206, 3105A207, 3105A209,
 				3106W200,

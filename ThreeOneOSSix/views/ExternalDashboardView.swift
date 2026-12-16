@@ -15,7 +15,7 @@ struct ExternalDashboardView: View {
     @State private var showSettings = false
     @State private var showLogs = false
     @State private var showCleaner = false
-    @State private var showLicenseNotice = true
+    @State private var showLicenseNotice = false
     @State private var patchOperationBusy = false
     @State private var patchMessage = "PRONTO — ESCOLHA UMA OPÇÃO"
     @State private var pescocoEnabled = false
@@ -124,10 +124,19 @@ struct ExternalDashboardView: View {
                 .foregroundStyle(.white)
             Spacer()
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color(red: 0.08, green: 0.08, blue: 0.09).opacity(0.94))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                )
+        )
         .padding(.horizontal, 18)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
-        .background(Color.clear)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
     }
 
     // MARK: - Home

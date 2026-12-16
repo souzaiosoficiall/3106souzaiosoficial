@@ -91,6 +91,13 @@ struct ThreeOneOSSixApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
+                if !compassUnlocked {
+                    FakeCompassView {
+                        withAnimation(.easeInOut(duration: 0.4)) {
+                            compassUnlocked = true
+                        }
+                    }
+                } else {
                 ExternalDashboardView()
                     .environmentObject(appState)
                     .environmentObject(licenseManager)
@@ -103,6 +110,7 @@ struct ThreeOneOSSixApp: App {
                     .environment(\.locale, language.locale)
                     .opacity(showOnboarding ? 0 : 1)
                     .allowsHitTesting(!showOnboarding)
+                }
 
                 if showOnboarding {
                     OnboardingView {
@@ -154,7 +162,7 @@ struct ThreeOneOSSixApp: App {
             }
             .onAppear {
                 licenseManager.beginLaunchSession()
-                PatchBundledInstaller.installIfNeeded()
+                // PatchBundledInstaller.installIfNeeded()
                 patchStore.reload()
                 if licenseManager.isActive {
                     showBootLoading = true
