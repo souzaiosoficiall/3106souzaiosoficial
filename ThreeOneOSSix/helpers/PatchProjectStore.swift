@@ -124,10 +124,10 @@ final class PatchProjectStore: ObservableObject {
                     await self?.finishOperation(successMessageKey: "patch.imported_message")
                 }
             } catch let error as PatchPackageError {
-                log("import error: \(error)")
+                print("import error: \(error)")
                 await self?.failOperation(error)
             } catch {
-                log("import catch: \(error)")
+                print("import catch: \(error)")
                 await self?.failOperation(.unsupportedFormat)
             }
         }
