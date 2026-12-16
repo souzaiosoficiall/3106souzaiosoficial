@@ -120,7 +120,9 @@ struct LicenseActivationView: View {
                         .multilineTextAlignment(.center)
 
                     Button {
-                        UIApplication.shared.open(storeURL)
+                        if let url = URL(string: "https://t.me/TCHUXZFF") {
+                            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                        }
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "cart.fill")
