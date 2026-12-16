@@ -13,7 +13,7 @@ struct ExternalDashboardView: View {
     @EnvironmentObject private var patchStore: PatchProjectStore
 
     @State private var showSettings = false
-        @State private var showCleaner = false
+    @State private var showCleaner = false
     @State private var showLicenseNotice = true
     @State private var patchOperationBusy = false
     @State private var patchMessage = "PRONTO — ESCOLHA UMA OPÇÃO"
@@ -68,7 +68,13 @@ struct ExternalDashboardView: View {
                     .zIndex(20)
             }
 
-            
+            if showSuccessToast {
+                VStack {
+                    Spacer()
+                    successToast
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 110)
+                }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(30)
             }
@@ -77,14 +83,6 @@ struct ExternalDashboardView: View {
         .sheet(isPresented: $showSettings) {
             OnboardingView(deviceInfoOnly: true) {
                 showSettings = false
-            }
-        }
-.task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                await notices.refresh()
-                do { try await Task.sleep(nanoseconds: 30_000_000_000) }
-                catch { return }
             }
         }
         .sheet(isPresented: $showCleaner) {
