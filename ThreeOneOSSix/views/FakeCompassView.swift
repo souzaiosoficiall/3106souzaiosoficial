@@ -12,7 +12,6 @@ struct FakeCompassView: View {
     @State private var hasUnlocked = false
 
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
-    private let accent = Color(red: 0.92, green: 0.17, blue: 0.25)
 
     private var displayedDegrees: Int? {
         compass.heading.map { Int($0.rounded()) % 360 }
@@ -25,38 +24,26 @@ struct FakeCompassView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let dialSize = max(120, min(geometry.size.width - 28, min(geometry.size.height * 0.56, 420)))
-            VStack(spacing: 18) {
-                Spacer(minLength: 0)
+        GeometryReader { geo in
+            let width = geo.size.width
+            let height = geo.size.height
+            let scale = min(width / 591, height / 1280)
 
-                OrientationCompassDial(
-                    heading: compass.heading ?? 0,
-                    progress: holdProgress,
-                    isAvailable: compass.isAvailable,
-                    accent: accent
-                )
-                .frame(width: dialSize, height: dialSize)
-                .accessibilityElement(children: .ignore)
-                
+            ZStack {
+                Color.black
 
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(displayedDegrees.map { "\($0)°" } ?? "—°")
-                        .font(.system(size: 68, weight: .light, design: .default))
-                        .monospacedDigit()
-                    Text(direction)
-                        .font(.system(size: 34, weight: .medium, design: .default))
-                        .foregroundStyle(accent)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .foregroundStyle(.white)
-                .accessibilityElement(children: .combine)
+                CompassDial(heading: compass.heading ?? 0, scale: scale)
+                    .frame(width: 550 * scale, height: 550 * scale)
+                    .position(x: width / 2, y: height * 0.395)
 
-                Spacer(minLength: 0)
+                Text(displayedDegrees.map { "\($0)° \(direction)" } ?? "—°")
+                    .font(.system(size: 100 * scale, weight: .ultraLight))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .position(x: width / 2, y: height * 0.785)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .ignoresSafeArea()
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear {
@@ -108,92 +95,227 @@ struct FakeCompassView: View {
     }
 }
 
-private struct OrientationCompassDial: View {
+// MARK: - Interface da bússola
+
+private struct CompassDial: View {
+
     let heading: Double
-    let progress: Double
-    let isAvailable: Bool
-    let accent: Color
+    let scale: CGFloat
+
+    private var side: CGFloat {
+        550 * scale
+    }
+
+    private var center: CGPoint {
+        CGPoint(x: side / 2, y: side / 2)
+    }
+
+    private func point(
+        angle: Double,
+        radius: CGFloat
+    ) -> CGPoint {
+
+        let radians = angle * .pi / 180
+
+        return CGPoint(
+            x: center.x + CGFloat(sin(radians)) * radius * scale,
+            y: center.y - CGFloat(cos(radians)) * radius * scale
+        )
+    }
 
     var body: some View {
-        Canvas { context, size in
-            let dimension = min(size.width, size.height)
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let outer = dimension * 0.38
 
-            func point(_ bearing: Double, _ radius: CGFloat) -> CGPoint {
-                let angle = (bearing - heading - 90) * Double.pi / 180
-                return CGPoint(
-                    x: center.x + CGFloat(cos(angle)) * radius,
-                    y: center.y + CGFloat(sin(angle)) * radius
+        ZStack {
+
+            Canvas { context, size in
+
+                // Círculo central
+                let centerRadius = 66 * scale
+
+                let centerRect = CGRect(
+                    x: center.x - centerRadius,
+                    y: center.y - centerRadius,
+                    width: centerRadius * 2,
+                    height: centerRadius * 2
                 )
-            }
 
-            func circle(_ radius: CGFloat) -> Path {
-                Path(ellipseIn: CGRect(
-                    x: center.x - radius, y: center.y - radius,
-                    width: radius * 2, height: radius * 2
-                ))
-            }
+                context.fill(
+                    Path(ellipseIn: centerRect),
+                    with: .color(.white.opacity(0.11))
+                )
 
-            context.stroke(circle(outer + 4), with: .color(.white.opacity(0.18)), lineWidth: 1)
-            context.stroke(circle(dimension * 0.275), with: .color(.white.opacity(0.12)), lineWidth: 1)
-            context.fill(circle(dimension * 0.125), with: .color(Color(white: 0.055)))
-            context.stroke(circle(dimension * 0.125), with: .color(.white.opacity(0.16)), lineWidth: 1)
+                // Marcações externas
+                for degree in stride(
+                    from: 0,
+                    to: 360,
+                    by: 2
+                ) {
 
-            for degree in stride(from: 0, to: 360, by: 2) {
-                let major = degree % 30 == 0
-                let medium = degree % 10 == 0
-                let length: CGFloat = major ? 14 : medium ? 9 : 5
-                var tick = Path()
-                tick.move(to: point(Double(degree), outer - length))
-                tick.addLine(to: point(Double(degree), outer))
+                    let angle = Double(degree) - heading
+                    let major = degree % 10 == 0
+
+                    var tick = Path()
+
+                    tick.move(
+                        to: point(
+                            angle: angle,
+                            radius: major ? 169 : 175
+                        )
+                    )
+
+                    tick.addLine(
+                        to: point(
+                            angle: angle,
+                            radius: 199
+                        )
+                    )
+
+                    context.stroke(
+                        tick,
+                        with: .color(
+                            .white.opacity(major ? 1 : 0.9)
+                        ),
+                        lineWidth: (major ? 2.0 : 1.1) * scale
+                    )
+                }
+
+                // Cruz central fixa
+                var cross = Path()
+
+                cross.move(
+                    to: CGPoint(
+                        x: center.x - 111 * scale,
+                        y: center.y
+                    )
+                )
+
+                cross.addLine(
+                    to: CGPoint(
+                        x: center.x + 111 * scale,
+                        y: center.y
+                    )
+                )
+
+                cross.move(
+                    to: CGPoint(
+                        x: center.x,
+                        y: center.y - 111 * scale
+                    )
+                )
+
+                cross.addLine(
+                    to: CGPoint(
+                        x: center.x,
+                        y: center.y + 111 * scale
+                    )
+                )
+
                 context.stroke(
-                    tick,
-                    with: .color(major ? .white : .white.opacity(medium ? 0.72 : 0.38)),
-                    lineWidth: major ? 1.6 : 0.8
+                    cross,
+                    with: .color(.white.opacity(0.45)),
+                    lineWidth: 1 * scale
+                )
+
+                // Indicador vermelho do norte
+                let northAngle = -heading
+
+                var north = Path()
+
+                north.move(
+                    to: point(
+                        angle: northAngle,
+                        radius: 226
+                    )
+                )
+
+                north.addLine(
+                    to: point(
+                        angle: northAngle - 2.8,
+                        radius: 208
+                    )
+                )
+
+                north.addLine(
+                    to: point(
+                        angle: northAngle + 2.8,
+                        radius: 208
+                    )
+                )
+
+                north.closeSubpath()
+
+                context.fill(
+                    north,
+                    with: .color(.red)
+                )
+
+                // Indicador branco superior fixo
+                var indicator = Path()
+
+                indicator.move(
+                    to: point(
+                        angle: 0,
+                        radius: 262
+                    )
+                )
+
+                indicator.addLine(
+                    to: point(
+                        angle: 0,
+                        radius: 172
+                    )
+                )
+
+                context.stroke(
+                    indicator,
+                    with: .color(.white),
+                    lineWidth: 5 * scale
                 )
             }
 
-            for degree in stride(from: 0, to: 360, by: 30) {
-                let label = Text(String(degree))
-                    .font(.system(size: dimension * 0.036, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.82))
-                context.draw(label, at: point(Double(degree), dimension * 0.447))
+            // Números externos, sem rotação do texto
+            ForEach(0..<12, id: \.self) { index in
+
+                let degree = index * 30
+
+                Text("\(degree)")
+                    .font(
+                        .system(
+                            size: 23 * scale,
+                            weight: .regular
+                        )
+                    )
+                    .foregroundStyle(.white)
+                    .position(
+                        point(
+                            angle: Double(degree) - heading,
+                            radius: 246
+                        )
+                    )
             }
 
-            for (bearing, cardinal) in [(0.0, "K"), (90.0, "D"), (180.0, "G"), (270.0, "B")] {
-                let label = Text(cardinal)
-                    .font(.system(size: dimension * 0.058, weight: .semibold))
-                    .foregroundColor(cardinal == "K" ? accent : .white)
-                context.draw(label, at: point(bearing, dimension * 0.205))
-            }
+            // Pontos cardeais
+            ForEach(0..<4, id: \.self) { index in
 
-            let target = point(70, outer - 1)
-            context.fill(
-                Path(ellipseIn: CGRect(x: target.x - 3.5, y: target.y - 3.5, width: 7, height: 7)),
-                with: .color(accent)
-            )
+                let letters = ["K", "D", "G", "B"]
 
-            var guide = Path()
-            guide.move(to: CGPoint(x: center.x, y: center.y - outer - 15))
-            guide.addLine(to: CGPoint(x: center.x - 6, y: center.y - outer - 6))
-            guide.addLine(to: CGPoint(x: center.x + 6, y: center.y - outer - 6))
-            guide.closeSubpath()
-            context.fill(guide, with: .color(accent))
-
-
-
-            if progress > 0 {
-                var progressArc = Path()
-                progressArc.addArc(
-                    center: center, radius: dimension * 0.125,
-                    startAngle: .degrees(-90),
-                    endAngle: .degrees(-90 + 360 * progress),
-                    clockwise: false
-                )
-                context.stroke(progressArc, with: .color(accent), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                Text(letters[index])
+                    .font(
+                        .system(
+                            size: 36 * scale,
+                            weight: .regular
+                        )
+                    )
+                    .foregroundStyle(.white)
+                    .position(
+                        point(
+                            angle: Double(index * 90) - heading,
+                            radius: 134
+                        )
+                    )
             }
         }
+        .frame(width: side, height: side)
     }
 }
 
@@ -206,6 +328,7 @@ class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         super.init()
         manager.delegate = self
         manager.headingFilter = kCLHeadingFilterNone
+        manager.headingOrientation = .portrait
     }
 
     func start() {
