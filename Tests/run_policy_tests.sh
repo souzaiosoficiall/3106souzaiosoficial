@@ -49,9 +49,16 @@ fi
 
 # Issue #3 regression: a bare `Set.contains` function reference passed to
 # allSatisfy can resolve to a different overload under whole-module -O.
-if rg -n '\.allSatisfy\([A-Za-z0-9_.]+\.contains\)' "$ROOT/ThreeOneOSSix" --glob '*.swift' >/dev/null; then
+# Use Git's built-in search: hosted runners may not have ripgrep installed.
+if git -C "$ROOT" grep -n -E '\.allSatisfy\([A-Za-z0-9_.]+\.contains\)' -- ':(glob)ThreeOneOSSix/**/*.swift' >/dev/null; then
   echo "FAIL: bare contains function reference remains (issue #3)" >&2
   exit 1
+else
+  grep_status=$?
+  if [[ "$grep_status" -ne 1 ]]; then
+    echo "FAIL: git grep could not run the source check (exit $grep_status)" >&2
+    exit "$grep_status"
+  fi
 fi
 
 # iOS 27 grant-chain hardening guardrails (spec 02-00-ios27-grant-hardening):

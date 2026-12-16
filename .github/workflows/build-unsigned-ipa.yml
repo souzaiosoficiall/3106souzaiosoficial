@@ -22,7 +22,8 @@ jobs:
           xcodebuild -list -project ThreeOneOSSix.xcodeproj
 
       - name: Policy tests
-        run: bash Tests/run_policy_tests.sh
+        timeout-minutes: 15
+        run: bash -x Tests/run_policy_tests.sh
 
       - name: Build
         run: |
