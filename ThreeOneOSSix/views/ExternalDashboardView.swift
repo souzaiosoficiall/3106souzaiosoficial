@@ -109,11 +109,12 @@ struct ExternalDashboardView: View {
 
     private var topHeader: some View {
         HStack(spacing: 12) {
-            Image(systemName: "circle.fill")
+            Image("SouzaAppLogo")
                 .resizable()
-                .frame(width: 36, height: 36)
-                .foregroundStyle(.white)
+                .scaledToFill()
+                .frame(width: 42, height: 42)
                 .clipShape(Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
             Text("Rolyproxy external")
                 .font(.system(size: 20, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
