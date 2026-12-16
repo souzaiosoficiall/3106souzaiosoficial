@@ -52,7 +52,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [supported ? Color(red: 0.13, green: 0.045, blue: 0.06) : Color(red: 0.53, green: 0.035, blue: 0.075), Color.black],
+                colors: [supported ? Color(red: 0.08, green: 0.08, blue: 0.09) : Color(red: 0.15, green: 0.15, blue: 0.16), Color.black],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -78,10 +78,10 @@ struct OnboardingView: View {
                         Text("Personalização da interface")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("Tchuxzff External Filza")
+                        Text("Rolyproxy external")
                             .font(.headline.weight(.bold))
                             .foregroundStyle(.white)
-                        Text("EXTERNAL FILZA")
+                        Text("ROLYPROXY")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                     }
@@ -99,7 +99,7 @@ struct OnboardingView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             controls
         }
-        .tint(Color(red: 0.80, green: 0.09, blue: 0.15))
+        .tint(Color.white)
         .preferredColorScheme(.dark)
     }
 
@@ -110,12 +110,12 @@ struct OnboardingView: View {
                 .scaledToFill()
                 .frame(width: 52, height: 52)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .accessibilityLabel("Tchuxzff")
-            Text("TCHUXZFF")
+                .accessibilityLabel("Rolyproxy")
+            Text("ROLYPROXY")
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .tracking(2.5)
                 .foregroundStyle(.white.opacity(0.65))
-            Text("EXTERNAL FILZA")
+            Text("ROLYPROXY")
                 .font(.system(size: 34, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
             Text(deviceInfoOnly ? "Informações do dispositivo" : language.text("onboarding.versions_title"))

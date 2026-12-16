@@ -126,7 +126,8 @@ struct ExternalDashboardView: View {
         }
         .padding(.horizontal, 18)
         .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
+        .background(Color.clear)
     }
 
     // MARK: - Home
