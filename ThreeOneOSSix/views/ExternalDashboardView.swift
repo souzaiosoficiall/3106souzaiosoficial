@@ -3,7 +3,7 @@ import Foundation
 import UIKit
 import AudioToolbox
 
-/// Dashboard no estilo EXTERNAL (base 3105) adaptado para 3106.
+/// Dashboard no estilo Rolyproxy external (base 3105) adaptado para 3106.
 /// Abas: Principal / Visual / Perfil
 /// Toggles aplicam/restauram pacotes .3105 ou .3106 via DevicePatchService.
 struct ExternalDashboardView: View {
@@ -54,10 +54,8 @@ struct ExternalDashboardView: View {
                 topHeader
                 Group {
                     if selectedTab == 0 {
-                        homeTab
+                        principalTab
                     } else if selectedTab == 1 {
-                        visualTab
-                    } else if selectedTab == 2 {
                         filesTab
                     } else {
                         profileTab
@@ -110,37 +108,16 @@ struct ExternalDashboardView: View {
     }
 
     private var topHeader: some View {
-        HStack(spacing: 10) {
-            Image("SouzaAppLogo")
+        HStack(spacing: 12) {
+            Image(systemName: "circle.fill")
                 .resizable()
-                .scaledToFill()
-                .frame(width: 42, height: 42)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                )
-                .accessibilityLabel("Tchuxzff")
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Tchuxzff")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.55))
-                Text("EXTERNAL")
-                    .font(.system(size: 20, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
-            }
-            Spacer(minLength: 4)
-
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.08), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Configurações")
+                .frame(width: 36, height: 36)
+                .foregroundStyle(.white)
+                .clipShape(Circle())
+            Text("Rolyproxy external")
+                .font(.system(size: 20, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+            Spacer()
         }
         .padding(.horizontal, 18)
         .padding(.top, 10)
@@ -149,11 +126,16 @@ struct ExternalDashboardView: View {
 
     // MARK: - Home
 
+    private var principalTab: some View {
+        PatchProjectsView(
+            onOpenSettings: { showSettings = true },
+            onOpenLogs: { showLogs = true }
+        )
+    }
+
     private var homeTab: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                bannerView
-
                 Text("Escolha sua opção de patch")
                     .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
@@ -184,8 +166,6 @@ struct ExternalDashboardView: View {
     private var visualTab: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                bannerView
-
                 Text("Opções visuais")
                     .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
@@ -212,16 +192,40 @@ struct ExternalDashboardView: View {
 
     private var profileTab: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 16) {
-                bannerView
-
-                Text("Minha conta")
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Perfil")
                     .font(.system(size: 25, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
                     .padding(.top, 2)
 
-                profileInfoCard
-                developerSection
+                Button {
+                    if let url = URL(string: "https://t.me/rolyproxy") {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "paperplane.fill")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Telegram")
+                                .font(.system(size: 16, weight: .black, design: .rounded))
+                                .foregroundStyle(.white)
+                            Text("@rolyproxy")
+                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.55))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(.white.opacity(0.4))
+                    }
+                    .padding(16)
+                    .background(Color.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, 18)
             .padding(.top, 12)
@@ -280,7 +284,7 @@ struct ExternalDashboardView: View {
             developerLink(
                 title: "CANAL DO YOUTUBE",
                 icon: "play.rectangle.fill",
-                url: "https://www.youtube.com/@Tchuxzff"
+                url: "https://www.youtube.com/@Rolyproxy"
             )
 
             developerLink(
@@ -558,7 +562,7 @@ struct ExternalDashboardView: View {
     }
 
     private var usageWarning: some View {
-        Text("External Tchuxzff")
+        Text("External Rolyproxy")
             .font(.system(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(.white.opacity(0.65))
             .padding(.top, 4)
@@ -882,7 +886,7 @@ struct ExternalDashboardView: View {
 // MARK: - Theme / helpers locais (não dependem do DesignSystem 3105)
 
 enum ExternalTheme {
-    static let accent = Color(red: 0.42, green: 0.008, blue: 0.016)
+    static let accent = Color.white
 }
 
 struct ExternalBackdrop: View {
@@ -1117,7 +1121,7 @@ private struct ExternalNoticePopup: View {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                Text("Tchuxzff")
+                Text("Rolyproxy")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

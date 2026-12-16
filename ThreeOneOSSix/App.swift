@@ -91,25 +91,6 @@ struct ThreeOneOSSixApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                if showBootLoading {
-                    ActivationLoadingView()
-                } else if !spotifyUnlocked {
-                    if licenseManager.isApproving {
-                        ActivationLoadingView()
-                    } else {
-                        LicenseActivationView(
-                            onUnlock: { key in
-                                licenseManager.activate(key: key)
-                            },
-                            isBusy: licenseManager.isBusy,
-                            message: licenseManager.message,
-                            onOpenCompatibility: { showCompatibility = true }
-                        )
-                        .sheet(isPresented: $showCompatibility) {
-                            CompatibleVersionsView(onClose: { showCompatibility = false })
-                        }
-                    }
-                } else {
                 ExternalDashboardView()
                     .environmentObject(appState)
                     .environmentObject(licenseManager)
