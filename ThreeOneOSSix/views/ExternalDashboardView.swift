@@ -13,6 +13,7 @@ struct ExternalDashboardView: View {
     @EnvironmentObject private var patchStore: PatchProjectStore
 
     @State private var showSettings = false
+    @State private var showLogs = false
     @State private var showCleaner = false
     @State private var showLicenseNotice = true
     @State private var patchOperationBusy = false
@@ -88,6 +89,9 @@ struct ExternalDashboardView: View {
             OnboardingView(deviceInfoOnly: true) {
                 showSettings = false
             }
+        }
+        .sheet(isPresented: $showLogs) {
+            LogView()
         }
         .sheet(isPresented: $showCleaner) {
             CleanerView()
@@ -592,9 +596,8 @@ struct ExternalDashboardView: View {
     private var bottomTabBar: some View {
         HStack(spacing: 0) {
             tabButton(icon: "house.fill", title: "Principal", index: 0)
-            tabButton(icon: "eye.fill", title: "Visual", index: 1)
-            tabButton(icon: "folder.fill", title: "Files", index: 2)
-            tabButton(icon: "person.fill", title: "Perfil", index: 3)
+            tabButton(icon: "folder.fill", title: "Files", index: 1)
+            tabButton(icon: "person.fill", title: "Perfil", index: 2)
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 6)
