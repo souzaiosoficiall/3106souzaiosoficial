@@ -11,7 +11,7 @@ struct ThreeOneOSSixApp: App {
     @StateObject private var migrationTaskCenter = MigrationTaskCenter()
     @StateObject private var licenseManager = LicenseManager()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
-    @State private var showOnboarding = OnboardingStore.shouldShow()
+    @State private var showOnboarding = true
     @State private var spotifyUnlocked = false
     @State private var compassUnlocked = false
     @State private var showCompatibility = false
@@ -94,26 +94,11 @@ struct ThreeOneOSSixApp: App {
             ZStack {
                 if !compassUnlocked {
                     FakeCompassView {
-                        withAnimation(.easeInOut(duration: 0.4)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
                             compassUnlocked = true
                         }
                     }
-                } else {
-                ExternalDashboardView()
-                    .environmentObject(appState)
-                    .environmentObject(licenseManager)
-                    .environmentObject(patchDraftCoordinator)
-                    .environmentObject(fileOperationCoordinator)
-                    .environmentObject(patchStore)
-                    .environmentObject(repositoryStore)
-                    .environmentObject(migrationTaskCenter)
-                    .environment(\.appLanguage, language)
-                    .environment(\.locale, language.locale)
-                    .opacity(showOnboarding ? 0 : 1)
-                    .allowsHitTesting(!showOnboarding)
-                }
-
-                if showOnboarding {
+                } else if showOnboarding {
                     OnboardingView {
                         OnboardingStore.markCompleted()
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
@@ -124,12 +109,18 @@ struct ThreeOneOSSixApp: App {
                     }
                     .environment(\.appLanguage, language)
                     .environment(\.locale, language.locale)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .opacity.combined(with: .scale(scale: 0.98))
-                    )
-                    .zIndex(1)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
+                } else {
+                    ExternalDashboardView()
+                        .environmentObject(appState)
+                        .environmentObject(licenseManager)
+                        .environmentObject(patchDraftCoordinator)
+                        .environmentObject(fileOperationCoordinator)
+                        .environmentObject(patchStore)
+                        .environmentObject(repositoryStore)
+                        .environmentObject(migrationTaskCenter)
+                        .environment(\.appLanguage, language)
+                        .environment(\.locale, language.locale)
                 }
             }
             .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding && spotifyUnlocked)

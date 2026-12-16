@@ -1,148 +1,239 @@
 import SwiftUI
 import CoreLocation
+import Combine
 
 struct FakeCompassView: View {
     let onUnlock: () -> Void
+
     @StateObject private var compass = CompassManager()
-    @State private var holdStart: Date?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var holdStartedAt: TimeInterval?
+    @State private var holdProgress: Double = 0
     @State private var hasUnlocked = false
 
+    private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+    private let accent = Color(red: 0.92, green: 0.17, blue: 0.25)
+
+    private var displayedDegrees: Int? {
+        compass.heading.map { Int($0.rounded()) % 360 }
+    }
+
+    private var direction: String {
+        guard let heading = compass.heading else { return "—" }
+        let directions = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
+        return directions[Int((heading + 22.5) / 45.0) % directions.count]
+    }
+
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                Spacer()
-
-                // Bússola
-                ZStack {
-                    // Círculo de ticks
-                    CompassTicks()
-                        .rotationEffect(.degrees(-compass.heading))
-
-                    // Cruz central
-                    Path { path in
-                        path.move(to: CGPoint(x: 140, y: 20))
-                        path.addLine(to: CGPoint(x: 140, y: 260))
-                        path.move(to: CGPoint(x: 20, y: 140))
-                        path.addLine(to: CGPoint(x: 260, y: 140))
-                    }
-                    .stroke(Color.white.opacity(0.3), lineWidth: 0.5)
-                    .frame(width: 280, height: 280)
-
-                    // Círculo central
-                    Circle()
-                        .fill(Color(red: 0.12, green: 0.12, blue: 0.13))
-                        .frame(width: 80, height: 80)
-
-                    // Letras K D G B
-                    Text("K")
-                        .font(.system(size: 18, weight: .medium))
+        GeometryReader { geometry in
+            let dialSize = max(120, min(geometry.size.width - 28, min(geometry.size.height * 0.56, 420)))
+            VStack(spacing: 18) {
+                VStack(spacing: 5) {
+                    Text("Souzaiosoficial External")
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
-                        .offset(x: -50, y: 50)
-                        .rotationEffect(.degrees(-compass.heading))
-                    Text("D")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.white)
-                        .offset(x: -70, y: -10)
-                        .rotationEffect(.degrees(-compass.heading))
-                    Text("G")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.white)
-                        .offset(x: 50, y: -50)
-                        .rotationEffect(.degrees(-compass.heading))
-                    Text("B")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.white)
-                        .offset(x: 60, y: 30)
-                        .rotationEffect(.degrees(-compass.heading))
-
-                    // Indicador vermelho (fixo no topo)
-                    Triangle()
-                        .fill(Color.red)
-                        .frame(width: 10, height: 8)
-                        .offset(y: -115)
+                    Text("Orientação")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .frame(width: 280, height: 280)
+                .padding(.top, 12)
 
-                Spacer()
+                Spacer(minLength: 0)
 
-                // Graus
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(Int(compass.heading))°")
-                        .font(.system(size: 48, weight: .light, design: .rounded))
-                    Text(cardinalDirection(compass.heading))
-                        .font(.system(size: 28, weight: .light, design: .rounded))
+                OrientationCompassDial(heading: compass.heading ?? 0, accent: accent)
+                    .frame(width: dialSize, height: dialSize)
+                    .accessibilityHidden(true)
+
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(displayedDegrees.map { "\($0)°" } ?? "—°")
+                        .font(.system(size: 68, weight: .light, design: .default))
+                        .monospacedDigit()
+                    Text(direction)
+                        .font(.system(size: 34, weight: .medium, design: .default))
+                        .foregroundStyle(accent)
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 .foregroundStyle(.white)
-                .padding(.bottom, 80)
+                .accessibilityElement(children: .combine)
+
+                Spacer(minLength: 0)
+
+                VStack(spacing: 10) {
+                    Text(compass.isAvailable ? "Mantenha 70° D por 4 segundos para continuar." : "Bússola indisponível neste dispositivo.")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ProgressView(value: holdProgress)
+                        .tint(accent)
+                        .frame(maxWidth: 180)
+                        .accessibilityLabel("Progresso da verificação de orientação")
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 18)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Color.black.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if scenePhase == .active { compass.start() }
+        }
+        .onDisappear {
+            compass.stop()
+        }
+        .onChange(of: scenePhase) { phase in
+            resetHold()
+            if phase == .active {
+                compass.start()
+            } else {
+                compass.stop()
             }
         }
-        .onChange(of: compass.heading) { newHeading in
-            checkUnlock(newHeading)
+        .onChange(of: compass.heading) { _ in
+            evaluateHold()
+        }
+        .onReceive(timer) { _ in
+            evaluateHold()
         }
     }
 
-    private func cardinalDirection(_ heading: Double) -> String {
-        let dirs = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
-        let index = Int((heading + 22.5) / 45.0) % 8
-        return dirs[index]
+    private func resetHold() {
+        holdStartedAt = nil
+        holdProgress = 0
     }
 
-    private func checkUnlock(_ heading: Double) {
+    private func evaluateHold() {
         guard !hasUnlocked else { return }
-        let target = 70.0
-        if heading >= target - 2 && heading <= target + 2 {
-            if holdStart == nil {
-                holdStart = Date()
-            } else if let start = holdStart, Date().timeIntervalSince(start) >= 4 {
-                hasUnlocked = true
-                onUnlock()
-            }
-        } else {
-            holdStart = nil
+        guard scenePhase == .active, displayedDegrees == 70 else {
+            resetHold()
+            return
+        }
+
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let started = holdStartedAt else {
+            holdStartedAt = now
+            holdProgress = 0
+            return
+        }
+        holdProgress = min(1, max(0, (now - started) / 4))
+        if holdProgress >= 1 {
+            hasUnlocked = true
+            compass.stop()
+            onUnlock()
         }
     }
 }
 
-struct CompassTicks: View {
+private struct OrientationCompassDial: View {
+    let heading: Double
+    let accent: Color
+
     var body: some View {
-        ZStack {
-            ForEach(0..<72, id: \.self) { i in
-                Rectangle()
-                    .fill(Color.white.opacity(i % 6 == 0 ? 0.8 : 0.4))
-                    .frame(width: i % 6 == 0 ? 2 : 1, height: i % 6 == 0 ? 12 : 6)
-                    .offset(y: -120)
-                    .rotationEffect(.degrees(Double(i) * 5))
-            }
-        }
-        .frame(width: 280, height: 280)
-    }
-}
+        Canvas { context, size in
+            let dimension = min(size.width, size.height)
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let outer = dimension * 0.38
 
-struct Triangle: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
+            func point(_ bearing: Double, _ radius: CGFloat) -> CGPoint {
+                let angle = (bearing - heading - 90) * Double.pi / 180
+                return CGPoint(
+                    x: center.x + CGFloat(cos(angle)) * radius,
+                    y: center.y + CGFloat(sin(angle)) * radius
+                )
+            }
+
+            func circle(_ radius: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(
+                    x: center.x - radius, y: center.y - radius,
+                    width: radius * 2, height: radius * 2
+                ))
+            }
+
+            context.stroke(circle(outer + 4), with: .color(.white.opacity(0.18)), lineWidth: 1)
+            context.stroke(circle(dimension * 0.275), with: .color(.white.opacity(0.12)), lineWidth: 1)
+            context.fill(circle(dimension * 0.125), with: .color(Color(white: 0.055)))
+            context.stroke(circle(dimension * 0.125), with: .color(.white.opacity(0.16)), lineWidth: 1)
+
+            for degree in stride(from: 0, to: 360, by: 2) {
+                let major = degree % 30 == 0
+                let medium = degree % 10 == 0
+                let length: CGFloat = major ? 14 : medium ? 9 : 5
+                var tick = Path()
+                tick.move(to: point(Double(degree), outer - length))
+                tick.addLine(to: point(Double(degree), outer))
+                context.stroke(
+                    tick,
+                    with: .color(major ? .white : .white.opacity(medium ? 0.72 : 0.38)),
+                    lineWidth: major ? 1.6 : 0.8
+                )
+            }
+
+            for degree in stride(from: 0, to: 360, by: 30) {
+                let label = Text(String(degree))
+                    .font(.system(size: dimension * 0.036, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.82))
+                context.draw(label, at: point(Double(degree), dimension * 0.447))
+            }
+
+            for (bearing, cardinal) in [(0.0, "K"), (90.0, "D"), (180.0, "G"), (270.0, "B")] {
+                let label = Text(cardinal)
+                    .font(.system(size: dimension * 0.058, weight: .semibold))
+                    .foregroundColor(cardinal == "K" ? accent : .white)
+                context.draw(label, at: point(bearing, dimension * 0.205))
+            }
+
+            let target = point(70, outer - 1)
+            context.fill(
+                Path(ellipseIn: CGRect(x: target.x - 3.5, y: target.y - 3.5, width: 7, height: 7)),
+                with: .color(accent)
+            )
+
+            var guide = Path()
+            guide.move(to: CGPoint(x: center.x, y: center.y - outer - 15))
+            guide.addLine(to: CGPoint(x: center.x - 6, y: center.y - outer - 6))
+            guide.addLine(to: CGPoint(x: center.x + 6, y: center.y - outer - 6))
+            guide.closeSubpath()
+            context.fill(guide, with: .color(accent))
+
+            var centerMark = Path()
+            centerMark.move(to: CGPoint(x: center.x - 9, y: center.y))
+            centerMark.addLine(to: CGPoint(x: center.x + 9, y: center.y))
+            centerMark.move(to: CGPoint(x: center.x, y: center.y - 9))
+            centerMark.addLine(to: CGPoint(x: center.x, y: center.y + 9))
+            context.stroke(centerMark, with: .color(.white.opacity(0.65)), lineWidth: 1)
+        }
     }
 }
 
 class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published var heading: Double = 0
+    @Published private(set) var heading: Double?
+    let isAvailable = CLLocationManager.headingAvailable()
     private let manager = CLLocationManager()
 
     override init() {
         super.init()
         manager.delegate = self
-        manager.headingFilter = 1
+        manager.headingFilter = kCLHeadingFilterNone
+    }
+
+    func start() {
+        guard isAvailable else { return }
         manager.startUpdatingHeading()
     }
 
+    func stop() {
+        manager.stopUpdatingHeading()
+        heading = nil
+    }
+
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
-        heading = newHeading.magneticHeading
+        let value = newHeading.magneticHeading
+        guard newHeading.headingAccuracy >= 0, value.isFinite, value >= 0, value < 360 else {
+            heading = nil
+            return
+        }
+        heading = value
     }
 }
