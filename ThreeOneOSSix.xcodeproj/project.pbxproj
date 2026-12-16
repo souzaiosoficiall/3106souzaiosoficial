@@ -201,6 +201,11 @@
 		3106X103 /* pescoco.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X003; };
 		3106X104 /* pscant.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X004; };
 		3106X105 /* ptatn.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X005; };
+		3106X106 /* hsalt.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X006; };
+		3106X107 /* hsaltoant.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X007; };
+		3106X108 /* hsaltopsc.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X008; };
+		3106X109 /* hspsc.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X009; };
+		3106X110 /* hspt.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3106X010; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -421,6 +426,11 @@
 		3106X003 /* pescoco.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/pescoco.3105; sourceTree = "<group>"; };
 		3106X004 /* pscant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/pscant.3105; sourceTree = "<group>"; };
 		3106X005 /* ptatn.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/ptatn.3105; sourceTree = "<group>"; };
+		3106X006 /* hsalt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsalt.3105; sourceTree = "<group>"; };
+		3106X007 /* hsaltoant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsaltoant.3105; sourceTree = "<group>"; };
+		3106X008 /* hsaltopsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsaltopsc.3105; sourceTree = "<group>"; };
+		3106X009 /* hspsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hspsc.3105; sourceTree = "<group>"; };
+		3106X010 /* hspt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hspt.3105; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -760,6 +770,11 @@
 				3106X103,
 				3106X104,
 				3106X105,
+				3106X106,
+				3106X107,
+				3106X108,
+				3106X109,
+				3106X110,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
