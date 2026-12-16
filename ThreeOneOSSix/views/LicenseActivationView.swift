@@ -10,7 +10,7 @@ struct LicenseActivationView: View {
     @State private var key = ""
     @FocusState private var focused: Bool
 
-    private let storeURL = URL(string: "https://souzaiosoficial.lovable.app/")!
+    private let storeURL = URL(string: "https://t.me/TCHUXZFF")!
 
     var body: some View {
         ZStack {
@@ -41,8 +41,8 @@ struct LicenseActivationView: View {
                         .scaledToFill()
                         .frame(width: 64, height: 64)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .accessibilityLabel("Souzaiosoficial")
-                    Text("Souzaiosoficial")
+                        .accessibilityLabel("Tchuxzff")
+                    Text("Tchuxzff External filza")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .tracking(2.4)
                         .foregroundStyle(.white.opacity(0.45))
@@ -124,7 +124,7 @@ struct LicenseActivationView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "cart.fill")
-                            Text("Ir para a loja oficial")
+                            Text("Fale com suporte")
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                         }
                         .foregroundStyle(.white)
@@ -150,7 +150,7 @@ struct LicenseActivationView: View {
 struct CompatibleVersionsView: View {
     var onClose: () -> Void
 
-    private let bannerURL = "https://i.imgur.com/Dy838X7.jpeg"
+    private let bannerURL = "https://i.imgur.com/m26MtyU.jpeg"
 
     private let rows: [(String, String)] = [
         ("iOS 17", "17.0 – 17.7.x"),
@@ -199,7 +199,7 @@ struct CompatibleVersionsView: View {
                         .stroke(Color.white.opacity(0.1), lineWidth: 1)
                 )
 
-                Text("Dispositivos e builds suportados pelo EXTERNAL")
+                Text("Dispositivos e builds suportados pelo Tchuxzff External filza")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.5))
 

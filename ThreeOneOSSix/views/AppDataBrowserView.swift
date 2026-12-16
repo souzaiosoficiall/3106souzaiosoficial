@@ -105,7 +105,7 @@ struct AppDataBrowserView: View {
     private func navigationContent(tabID: UUID) -> some View {
         NavigationStack(path: navigationPath(for: tabID)) {
             appList
-            .navigationTitle(dashboardMode ? "Souzaiosoficial Arquivos" : language.text("browser.title"))
+            .navigationTitle(dashboardMode ? "Tchuxzff Arquivos" : language.text("browser.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

@@ -20,7 +20,7 @@ struct LegacyLicenseActivationView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Souzaiosoficial")
+                        Text("Tchuxzff External filza")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.secondary)
                         Text("Ativação")

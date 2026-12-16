@@ -13,8 +13,7 @@ struct ExternalDashboardView: View {
     @EnvironmentObject private var patchStore: PatchProjectStore
 
     @State private var showSettings = false
-        @StateObject private var notices = ExternalNoticeStore()
-    @State private var showCleaner = false
+        @State private var showCleaner = false
     @State private var showLicenseNotice = true
     @State private var patchOperationBusy = false
     @State private var patchMessage = "PRONTO — ESCOLHA UMA OPÇÃO"
@@ -69,22 +68,7 @@ struct ExternalDashboardView: View {
                     .zIndex(20)
             }
 
-            if !showLicenseNotice && !showSettings && !showCleaner,
-               let notice = notices.popupNotice {
-                ExternalNoticePopup(notice: notice) { hideAgain in
-                    notices.dismiss(notice, permanently: hideAgain)
-                }
-                .id(notice.id)
-                .zIndex(40)
-            }
-
-            if showSuccessToast {
-                VStack {
-                    Spacer()
-                    successToast
-                        .padding(.horizontal, 22)
-                        .padding(.bottom, 110)
-                }
+            
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(30)
             }
