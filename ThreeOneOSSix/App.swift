@@ -122,7 +122,6 @@ struct ThreeOneOSSixApp: App {
                     )
                     .zIndex(1)
                 }
-                }
             }
             .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding && spotifyUnlocked)
             .sheet(isPresented: $showAttribution) {
