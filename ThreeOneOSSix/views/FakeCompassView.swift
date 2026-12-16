@@ -28,21 +28,17 @@ struct FakeCompassView: View {
         GeometryReader { geometry in
             let dialSize = max(120, min(geometry.size.width - 28, min(geometry.size.height * 0.56, 420)))
             VStack(spacing: 18) {
-                VStack(spacing: 5) {
-                    Text("Souzaiosoficial External")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                    Text("Orientação")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 12)
-
                 Spacer(minLength: 0)
 
-                OrientationCompassDial(heading: compass.heading ?? 0, accent: accent)
-                    .frame(width: dialSize, height: dialSize)
-                    .accessibilityHidden(true)
+                OrientationCompassDial(
+                    heading: compass.heading ?? 0,
+                    progress: holdProgress,
+                    isAvailable: compass.isAvailable,
+                    accent: accent
+                )
+                .frame(width: dialSize, height: dialSize)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Acesso ao aplicativo: 70 graus D por quatro segundos")
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(displayedDegrees.map { "\($0)°" } ?? "—°")
@@ -58,20 +54,6 @@ struct FakeCompassView: View {
                 .accessibilityElement(children: .combine)
 
                 Spacer(minLength: 0)
-
-                VStack(spacing: 10) {
-                    Text(compass.isAvailable ? "Mantenha 70° D por 4 segundos para continuar." : "Bússola indisponível neste dispositivo.")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.82))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ProgressView(value: holdProgress)
-                        .tint(accent)
-                        .frame(maxWidth: 180)
-                        .accessibilityLabel("Progresso da verificação de orientação")
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 18)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -128,6 +110,8 @@ struct FakeCompassView: View {
 
 private struct OrientationCompassDial: View {
     let heading: Double
+    let progress: Double
+    let isAvailable: Bool
     let accent: Color
 
     var body: some View {
@@ -197,12 +181,25 @@ private struct OrientationCompassDial: View {
             guide.closeSubpath()
             context.fill(guide, with: .color(accent))
 
-            var centerMark = Path()
-            centerMark.move(to: CGPoint(x: center.x - 9, y: center.y))
-            centerMark.addLine(to: CGPoint(x: center.x + 9, y: center.y))
-            centerMark.move(to: CGPoint(x: center.x, y: center.y - 9))
-            centerMark.addLine(to: CGPoint(x: center.x, y: center.y + 9))
-            context.stroke(centerMark, with: .color(.white.opacity(0.65)), lineWidth: 1)
+            let accessLabel = Text("ACESSO")
+                .font(.system(size: dimension * 0.030, weight: .semibold))
+                .foregroundColor(.white.opacity(0.72))
+            let accessTarget = Text(isAvailable ? "70° D · 4s" : "Sem sensor")
+                .font(.system(size: dimension * 0.028, weight: .medium))
+                .foregroundColor(.white)
+            context.draw(accessLabel, at: CGPoint(x: center.x, y: center.y - dimension * 0.021))
+            context.draw(accessTarget, at: CGPoint(x: center.x, y: center.y + dimension * 0.021))
+
+            if progress > 0 {
+                var progressArc = Path()
+                progressArc.addArc(
+                    center: center, radius: dimension * 0.125,
+                    startAngle: .degrees(-90),
+                    endAngle: .degrees(-90 + 360 * progress),
+                    clockwise: false
+                )
+                context.stroke(progressArc, with: .color(accent), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
         }
     }
 }
