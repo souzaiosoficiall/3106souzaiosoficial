@@ -421,16 +421,16 @@
 		3106Z020 /* ExternalDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDashboardView.swift; sourceTree = "<group>"; };
 		3106Z030 /* PatchBundledInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchBundledInstaller.swift; sourceTree = "<group>"; };
 		3106Z040 /* LicenseActivationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseActivationView.swift; sourceTree = "<group>"; };
-		3106X001 /* holograma.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = holograma.3105; sourceTree = "<group>"; };
-		3106X002 /* peito.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = peito.3105; sourceTree = "<group>"; };
-		3106X003 /* pescoco.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = pescoco.3105; sourceTree = "<group>"; };
-		3106X004 /* pscant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = pscant.3105; sourceTree = "<group>"; };
-		3106X005 /* ptatn.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ptatn.3105; sourceTree = "<group>"; };
-		3106X006 /* hsalt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = hsalt.3105; sourceTree = "<group>"; };
-		3106X007 /* hsaltoant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = hsaltoant.3105; sourceTree = "<group>"; };
-		3106X008 /* hsaltopsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = hsaltopsc.3105; sourceTree = "<group>"; };
-		3106X009 /* hspsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = hspsc.3105; sourceTree = "<group>"; };
-		3106X010 /* hspt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = hspt.3105; sourceTree = "<group>"; };
+		3106X001 /* holograma.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/holograma.3105; sourceTree = "<group>"; };
+		3106X002 /* peito.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/peito.3105; sourceTree = "<group>"; };
+		3106X003 /* pescoco.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/pescoco.3105; sourceTree = "<group>"; };
+		3106X004 /* pscant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/pscant.3105; sourceTree = "<group>"; };
+		3106X005 /* ptatn.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/ptatn.3105; sourceTree = "<group>"; };
+		3106X006 /* hsalt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsalt.3105; sourceTree = "<group>"; };
+		3106X007 /* hsaltoant.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsaltoant.3105; sourceTree = "<group>"; };
+		3106X008 /* hsaltopsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hsaltopsc.3105; sourceTree = "<group>"; };
+		3106X009 /* hspsc.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hspsc.3105; sourceTree = "<group>"; };
+		3106X010 /* hspt.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ThreeOneOSSix/Patches/hspt.3105; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -467,7 +467,6 @@
 				3106W032 /* ThreeOneOSSix.entitlements */,
 				3105A120 /* Localizable.strings */,
 				3105A031 /* Assets.xcassets */,
-				3106P001 /* Patches */,
 			);
 			path = ThreeOneOSSix;
 			sourceTree = "<group>";
@@ -709,23 +708,6 @@
 			sourceTree = "<group>";
 		};
 
-		3106P001 /* Patches */ = {
-			isa = PBXGroup;
-			children = (
-				3106X001 /* holograma.3105 */,
-				3106X002 /* peito.3105 */,
-				3106X003 /* pescoco.3105 */,
-				3106X004 /* pscant.3105 */,
-				3106X005 /* ptatn.3105 */,
-				3106X006 /* hsalt.3105 */,
-				3106X007 /* hsaltoant.3105 */,
-				3106X008 /* hsaltopsc.3105 */,
-				3106X009 /* hspsc.3105 */,
-				3106X010 /* hspt.3105 */,
-			);
-			path = Patches;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
