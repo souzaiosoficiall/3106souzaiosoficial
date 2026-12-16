@@ -13,8 +13,7 @@ struct ExternalDashboardView: View {
     @EnvironmentObject private var patchStore: PatchProjectStore
 
     @State private var showSettings = false
-    @State private var showNotifications = false
-    @StateObject private var notices = ExternalNoticeStore()
+        @StateObject private var notices = ExternalNoticeStore()
     @State private var showCleaner = false
     @State private var showLicenseNotice = true
     @State private var patchOperationBusy = false
@@ -30,7 +29,7 @@ struct ExternalDashboardView: View {
     @StateObject private var filesScanCoordinator = ScanCoordinator()
     @State private var filesTabSession = FilesTabSession()
 
-    private let bannerURL = "https://i.imgur.com/Dy838X7.jpeg"
+    private let bannerURL = "https://i.imgur.com/m26MtyU.jpeg"
 
     /// Nomes canônicos — tenta .3106 e depois .3105
     private let packageCandidates: [String: [String]] = [
@@ -70,7 +69,7 @@ struct ExternalDashboardView: View {
                     .zIndex(20)
             }
 
-            if !showLicenseNotice && !showSettings && !showNotifications && !showCleaner,
+            if !showLicenseNotice && !showSettings && !showCleaner,
                let notice = notices.popupNotice {
                 ExternalNoticePopup(notice: notice) { hideAgain in
                     notices.dismiss(notice, permanently: hideAgain)
@@ -96,11 +95,7 @@ struct ExternalDashboardView: View {
                 showSettings = false
             }
         }
-        .sheet(isPresented: $showNotifications) {
-            ExternalNoticeHistory(store: notices)
-                .preferredColorScheme(.dark)
-        }
-        .task(id: scenePhase) {
+.task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
                 await notices.refresh()
@@ -137,10 +132,10 @@ struct ExternalDashboardView: View {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .stroke(Color.white.opacity(0.12), lineWidth: 1)
                 )
-                .accessibilityLabel("Souzaiosoficial")
+                .accessibilityLabel("Tchuxzff")
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Souzaiosoficial")
+                Text("Tchuxzff")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                 Text("EXTERNAL")
@@ -148,22 +143,7 @@ struct ExternalDashboardView: View {
                     .foregroundStyle(.white)
             }
             Spacer(minLength: 4)
-
-            Button { showNotifications = true } label: {
-                Image(systemName: "bell.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.08), in: Circle())
-                    .overlay(alignment: .topTrailing) {
-                        if notices.unreadCount > 0 {
-                            Text(notices.unreadCount > 99 ? "99+" : String(notices.unreadCount))
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(4)
-                                .background(Color.red, in: Capsule())
-                        }
-                    }
+}
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Notificações")
@@ -266,7 +246,7 @@ struct ExternalDashboardView: View {
         AppDataBrowserView(
             tabSession: $filesTabSession,
             onOpenSettings: { showSettings = true },
-            onOpenLogs: { showNotifications = true },
+            
             dashboardMode: true
         )
         .environmentObject(filesScanCoordinator)
@@ -313,21 +293,15 @@ struct ExternalDashboardView: View {
             developerLink(
                 title: "CANAL DO YOUTUBE",
                 icon: "play.rectangle.fill",
-                url: "https://www.youtube.com/@souzaiosoficial"
+                url: "https://www.youtube.com/@Tchuxzff"
             )
 
             developerLink(
-                title: "TODA MINHA COMUNIDADE",
-                icon: "arrow.up.right",
-                url: "https://slat.cc/souzaiosoficial"
+                title: "Meu Telegram oficial",
+                icon: "paperplane.fill",
+                url: "https://t.me/TCHUXZFF"
             )
-
-            developerLink(
-                title: "MINHA LOJA OFICIAL",
-                icon: "cart.fill",
-                url: "https://souzaiosoficial.lovable.app/"
-            )
-        }
+}
     }
 
     private func developerLink(title: String, icon: String, url: String) -> some View {
@@ -578,7 +552,7 @@ struct ExternalDashboardView: View {
     }
 
     private var usageWarning: some View {
-        Text("External Souzaiosoficial")
+        Text("External Tchuxzff")
             .font(.system(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(.white.opacity(0.65))
             .padding(.top, 4)
@@ -1131,7 +1105,7 @@ private struct ExternalNoticePopup: View {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                Text("Souzaiosoficial")
+                Text("Tchuxzff")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
