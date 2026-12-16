@@ -98,6 +98,24 @@ struct ThreeOneOSSixApp: App {
                             compassUnlocked = true
                         }
                     }
+                } else if showBootLoading {
+                    ActivationLoadingView()
+                } else if !spotifyUnlocked {
+                    if licenseManager.isApproving {
+                        ActivationLoadingView()
+                    } else {
+                        LicenseActivationView(
+                            onUnlock: { key in
+                                licenseManager.activate(key: key)
+                            },
+                            isBusy: licenseManager.isBusy,
+                            message: licenseManager.message,
+                            onOpenCompatibility: { showCompatibility = true }
+                        )
+                        .sheet(isPresented: $showCompatibility) {
+                            CompatibleVersionsView(onClose: { showCompatibility = false })
+                        }
+                    }
                 } else if showOnboarding {
                     OnboardingView {
                         OnboardingStore.markCompleted()
