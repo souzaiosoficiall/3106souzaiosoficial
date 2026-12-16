@@ -1,32 +1,42 @@
 import Foundation
 
-/// Copia pacotes da pasta `Patches` do bundle para a library (mesma lógica do EXTERNAL 3105).
+/// Copia pacotes da pasta `Patches` do bundle para a library.
 enum PatchBundledInstaller {
     static func installIfNeeded(fileManager: FileManager = .default) {
-        guard let root = try? PatchProjectLibrary.packageRootURL(fileManager: fileManager) else { return }
+        guard let root = try? PatchProjectLibrary.packageRootURL(fileManager: fileManager) else {
+            log("patch: no package root")
+            return
+        }
         let bundle = Bundle.main
 
-        var nested: [URL] = []
-        nested += bundle.urls(forResourcesWithExtension: "3106", subdirectory: "Patches") ?? []
-        nested += bundle.urls(forResourcesWithExtension: "3105", subdirectory: "Patches") ?? []
+        var urls: [URL] = []
+        // Procura em qualquer lugar do bundle
+        if let all = bundle.urls(forResourcesWithExtension: "3105", subdirectory: nil) {
+            urls += all
+        }
+        if let nested = bundle.urls(forResourcesWithExtension: "3105", subdirectory: "Patches") {
+            urls += nested
+        }
+        // Também tenta .3106
+        if let all6 = bundle.urls(forResourcesWithExtension: "3106", subdirectory: nil) {
+            urls += all6
+        }
 
-        var flat: [URL] = []
-        flat += bundle.urls(forResourcesWithExtension: "3106", subdirectory: nil) ?? []
-        flat += bundle.urls(forResourcesWithExtension: "3105", subdirectory: nil) ?? []
-
-        var seen = Set<String>()
-        let urls = (nested + flat).filter { seen.insert($0.standardizedFileURL.path).inserted }
+        log("patch: found \(urls.count) bundled packages")
 
         for sourceURL in urls {
             let destinationURL = root.appendingPathComponent(sourceURL.lastPathComponent)
-            guard !fileManager.fileExists(atPath: destinationURL.path) else { continue }
             do {
                 let data = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
                 _ = try PatchPackageCodec.inspect(data)
+                // Remove se já existir e copia de novo
+                if fileManager.fileExists(atPath: destinationURL.path) {
+                    try fileManager.removeItem(at: destinationURL)
+                }
                 try data.write(to: destinationURL, options: [.atomic, .completeFileProtection])
-                log("patch: installed bundled \(sourceURL.lastPathComponent)")
+                log("patch: installed \(sourceURL.lastPathComponent)")
             } catch {
-                log("patch: skipped bundled \(sourceURL.lastPathComponent): \(error)")
+                log("patch: failed \(sourceURL.lastPathComponent): \(error)")
             }
         }
     }

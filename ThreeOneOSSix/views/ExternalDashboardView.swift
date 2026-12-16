@@ -160,6 +160,9 @@ struct ExternalDashboardView: View {
                     .padding(.top, 2)
 
                 Text("Ative uma opção para aplicar o arquivo configurado.")
+                Text("Pacotes: \(patchStore.items.count)")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.4))
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.48))
 
