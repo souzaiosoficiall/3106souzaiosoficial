@@ -13,6 +13,7 @@ struct ThreeOneOSSixApp: App {
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
     @State private var spotifyUnlocked = false
+    @State private var compassUnlocked = false
     @State private var showCompatibility = false
     @State private var showBootLoading = false
     @State private var approvalObserved = false
