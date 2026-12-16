@@ -22,6 +22,9 @@ struct ExternalDashboardView: View {
     @State private var pescocoAntEnabled = false
     @State private var peitoAntEnabled = false
     @State private var holoEnabled = false
+    @State private var hsAltSeguroEnabled = false
+    @State private var hsAltAntenaEnabled = false
+    @State private var hsAltPescocoEnabled = false
     @State private var selectedTab = 0
     @State private var showSuccessToast = false
     @State private var successToastText = "Ativado com sucesso"
@@ -36,7 +39,10 @@ struct ExternalDashboardView: View {
         "peito": ["peito.3106", "peito.3105"],
         "pscant": ["pscant.3106", "pscant.3105"],
         "ptatn": ["ptatn.3106", "ptatn.3105"],
-        "holograma": ["holograma.3106", "holograma.3105"]
+        "holograma": ["holograma.3106", "holograma.3105"],
+        "hsalt": ["hsalt.3105"],
+        "hsaltoant": ["hsaltoant.3105"],
+        "hsaltopsc": ["hsaltopsc.3105"]
     ]
 
     var body: some View {
@@ -333,6 +339,20 @@ struct ExternalDashboardView: View {
                 key: "peito"
             )
 
+            patchToggleRow(
+                title: "HS ALTO SEGURO",
+                icon: "arrow.up.circle.fill",
+                isOn: $hsAltSeguroEnabled,
+                key: "hsalt"
+            )
+
+            patchToggleRow(
+                title: "HS ALTO + PESCOÇO SEGURO",
+                icon: "arrow.up.circle.fill",
+                isOn: $hsAltPescocoEnabled,
+                key: "hsaltopsc"
+            )
+
             // Aviso de restauração
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -373,7 +393,12 @@ struct ExternalDashboardView: View {
                 key: "ptatn"
             )
 
-            disabledHoloRow()
+            patchToggleRow(
+                title: "HS ALTO + ANTENA",
+                icon: "antenna.radiowaves.left.and.right",
+                isOn: $hsAltAntenaEnabled,
+                key: "hsaltoant"
+            )
 
             // Aviso de restauração
             HStack(alignment: .top, spacing: 10) {
@@ -725,6 +750,9 @@ struct ExternalDashboardView: View {
         pescocoAntEnabled = isPatchActive(key: "pscant")
         peitoAntEnabled = isPatchActive(key: "ptatn")
         holoEnabled = isPatchActive(key: "holograma")
+        hsAltSeguroEnabled = isPatchActive(key: "hsalt")
+        hsAltAntenaEnabled = isPatchActive(key: "hsaltoant")
+        hsAltPescocoEnabled = isPatchActive(key: "hsaltopsc")
     }
 
     private func setPatchState(key: String, enabled: Bool) {
@@ -734,6 +762,9 @@ struct ExternalDashboardView: View {
         case "pscant": pescocoAntEnabled = enabled
         case "ptatn": peitoAntEnabled = enabled
         case "holograma": holoEnabled = enabled
+        case "hsalt": hsAltSeguroEnabled = enabled
+        case "hsaltoant": hsAltAntenaEnabled = enabled
+        case "hsaltopsc": hsAltPescocoEnabled = enabled
         default: break
         }
     }
@@ -796,7 +827,7 @@ struct ExternalDashboardView: View {
     private func restoreOriginal() {
         guard !patchOperationBusy else { return }
 
-        let keys = ["pescoco", "peito", "pscant", "ptatn", "holograma"]
+        let keys = ["pescoco", "peito", "pscant", "ptatn", "holograma", "hsalt", "hsaltoant", "hsaltopsc"]
         let activeIDs: [UUID] = keys.compactMap { key in
             guard let item = findItem(for: key) else { return nil }
             guard DevicePatchService.latestReceipt(projectID: item.id) != nil else { return nil }
