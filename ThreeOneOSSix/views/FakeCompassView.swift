@@ -38,7 +38,7 @@ struct FakeCompassView: View {
                 )
                 .frame(width: dialSize, height: dialSize)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Acesso ao aplicativo: 70 graus D por quatro segundos")
+                
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(displayedDegrees.map { "\($0)°" } ?? "—°")
@@ -181,14 +181,7 @@ private struct OrientationCompassDial: View {
             guide.closeSubpath()
             context.fill(guide, with: .color(accent))
 
-            let accessLabel = Text("ACESSO")
-                .font(.system(size: dimension * 0.030, weight: .semibold))
-                .foregroundColor(.white.opacity(0.72))
-            let accessTarget = Text(isAvailable ? "70° D · 4s" : "Sem sensor")
-                .font(.system(size: dimension * 0.028, weight: .medium))
-                .foregroundColor(.white)
-            context.draw(accessLabel, at: CGPoint(x: center.x, y: center.y - dimension * 0.021))
-            context.draw(accessTarget, at: CGPoint(x: center.x, y: center.y + dimension * 0.021))
+
 
             if progress > 0 {
                 var progressArc = Path()
